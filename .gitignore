@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output (created by `npm run build`, published by CI)
+dist/
+
+# Local caches and logs
+.vite/
+*.log
+npm-debug.log*
+coverage/
+
+# Local environment files
+.env
+.env.local
+.env.*.local
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Original source drop and brief (the game serves copies from public/assets)
+/assets/
+/prompt.txt
