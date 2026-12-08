@@ -1,4 +1,5 @@
 import { FILES } from '../../engine/constants.js';
+import { t } from '../../i18n/index.js';
 
 const NUMBER_WORDS = { num1: '1', num2: '2', num3: '3', num4: '4' };
 
@@ -35,7 +36,7 @@ export function boardDiagram(rows, marks = {}, { caption = '', compact = false }
   }
   return `
     <figure class="rule-figure ${compact ? 'compact' : ''}">
-      <div class="mini-board" role="img" aria-label="${caption || 'Схема'}">${cells.join('')}</div>
+      <div class="mini-board" role="img" aria-label="${caption || t('diagram.label')}">${cells.join('')}</div>
       ${caption ? `<figcaption>${caption}</figcaption>` : ''}
     </figure>`;
 }

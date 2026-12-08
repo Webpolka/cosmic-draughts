@@ -1,5 +1,6 @@
 import './styles/main.css';
 import { App } from './ui/app.js';
+import { t } from './i18n/index.js';
 import { registerSW } from 'virtual:pwa-register';
 
 const app = new App(document.getElementById('app'), document.getElementById('starfield'));
@@ -8,10 +9,10 @@ window.cosmicDraughts = app;
 registerSW({
   immediate: true,
   onOfflineReady() {
-    app.toast('Игра готова к работе офлайн');
+    app.toast(t('storage.offlineReady'));
   },
   onNeedRefresh() {
-    app.toast('Доступна новая версия. Обновите страницу, чтобы получить обновление.', 6000);
+    app.toast(t('storage.updateAvailable'), 6000);
   },
   onRegisteredSW(_swUrl, registration) {
     if (!registration) return;

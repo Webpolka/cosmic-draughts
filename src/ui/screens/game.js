@@ -4,6 +4,7 @@ import { cardHTML } from '../components/cards.js';
 import { openModal, confirmDialog, closeActiveModal } from '../components/modal.js';
 import { musicButtonHTML } from '../components/musicControls.js';
 import { icon } from '../icons.js';
+import { t } from '../../i18n/index.js';
 import { WHITE, LEVELS } from '../../engine/constants.js';
 import { countPieces, mustCapture } from '../../engine/moves.js';
 import { serializePosition } from '../../engine/game.js';
@@ -44,7 +45,8 @@ class GameScreen {
   }
 
   get difficultyName() {
-    return LEVELS.find((level) => level.id === this.game.difficulty)?.name || '—';
+    const id = this.game.difficulty;
+    return t(`level.${id}.name`) || LEVELS.find((level) => level.id === id)?.name || '—';
   }
 
   get isMobile() {
@@ -58,64 +60,65 @@ class GameScreen {
     el.className = 'screen game-screen';
     el.innerHTML = `
       <header class="game-header">
-        <button class="icon-btn" type="button" data-act="menu" aria-label="В главное меню" title="В меню">${icon('back')}</button>
+        <button class="icon-btn" type="button" data-act="menu" aria-label="${t('game.menu.aria')}" title="${t('game.menu.title')}">${icon('back')}</button>
         <div class="game-heading">
           <span class="game-name">COSMIC DRAUGHTS</span>
-          <span class="game-status" data-status>Ваш ход</span>
+          <span class="game-status" data-status>${t('game.status.yourMove')}</span>
         </div>
         <div class="header-actions">
-          <span class="difficulty-chip" data-difficulty-chip title="Сложность">${this.difficultyName}</span>
+          <span class="difficulty-chip" data-difficulty-chip title="${t('game.difficulty')}">${this.difficultyName}</span>
           ${musicButtonHTML()}
-          <button class="icon-btn" type="button" data-act="pause" aria-label="Пауза" title="Пауза">${icon('pause')}</button>
+          <button class="icon-btn" type="button" data-act="pause" aria-label="${t('game.pause.aria')}" title="${t('game.pause.title')}">${icon('pause')}</button>
+          <button class="icon-btn" type="button" data-act="fullscreen" aria-label="${t('game.fullscreen.enter')}" title="${t('game.fullscreen.enter')}">${icon('fullscreen')}</button>
         </div>
       </header>
 
       <div class="game-layout">
         <aside class="side-panel">
           <div data-card="computer"></div>
-          <div class="side-meta">Сложность: <b data-difficulty>${this.difficultyName}</b></div>
+          <div class="side-meta">${t('game.sideMeta', { value: this.difficultyName })}</div>
           <div data-card="player"></div>
           <div class="side-actions">
-            <button class="btn btn-ghost btn-small" type="button" data-act="new">${icon('restart')} Новая партия</button>
-            <button class="btn btn-ghost btn-small" type="button" data-act="history">${icon('history')} История</button>
-            <button class="btn btn-ghost btn-small" type="button" data-act="menu">${icon('menu')} В меню</button>
+            <button class="btn btn-ghost btn-small" type="button" data-act="new">${icon('restart')} ${t('game.newGame')}</button>
+            <button class="btn btn-ghost btn-small" type="button" data-act="history">${icon('history')} ${t('game.historyBtn')}</button>
+            <button class="btn btn-ghost btn-small" type="button" data-act="menu">${icon('menu')} ${t('game.toMenu')}</button>
           </div>
         </aside>
 
         <section class="board-area">
-          <div class="board-hint" data-hint>Ваш ход</div>
+          <div class="board-hint" data-hint>${t('game.status.yourMove')}</div>
           <div class="board-stage" data-stage>
-            <canvas data-board aria-label="Игровая доска 8 на 8"></canvas>
+            <canvas data-board aria-label="${t('game.board.aria')}"></canvas>
           </div>
           <div class="preview-bar" data-preview-bar hidden>
-            <span class="preview-label" data-preview-label>Просмотр</span>
+            <span class="preview-label" data-preview-label>${t('game.preview.label')}</span>
             <div class="preview-nav">
-              <button class="icon-btn" type="button" data-nav="start" title="К началу партии">${icon('back')}</button>
-              <button class="icon-btn" type="button" data-nav="prev" title="Предыдущий ход">${icon('back')}</button>
-              <button class="icon-btn" type="button" data-nav="next" title="Следующий ход">${icon('forward')}</button>
-              <button class="btn btn-ghost btn-small" type="button" data-nav="latest">К текущей позиции</button>
+              <button class="icon-btn" type="button" data-nav="start" title="${t('game.preview.start')}">${icon('back')}</button>
+              <button class="icon-btn" type="button" data-nav="prev" title="${t('game.preview.prev')}">${icon('back')}</button>
+              <button class="icon-btn" type="button" data-nav="next" title="${t('game.preview.next')}">${icon('forward')}</button>
+              <button class="btn btn-ghost btn-small" type="button" data-nav="latest">${t('game.preview.latest')}</button>
             </div>
           </div>
           <div class="mobile-bar">
-            <button class="btn btn-ghost btn-small" type="button" data-act="history">${icon('history')} История</button>
-            <button class="btn btn-ghost btn-small" type="button" data-act="new">${icon('restart')} Новая</button>
-            <button class="btn btn-ghost btn-small" type="button" data-act="menu">${icon('menu')} Меню</button>
+            <button class="btn btn-ghost btn-small" type="button" data-act="history">${icon('history')} ${t('game.mobile.history')}</button>
+            <button class="btn btn-ghost btn-small" type="button" data-act="new">${icon('restart')} ${t('game.mobile.new')}</button>
+            <button class="btn btn-ghost btn-small" type="button" data-act="menu">${icon('menu')} ${t('game.mobile.menu')}</button>
           </div>
         </section>
 
         <aside class="history-panel" data-history-panel>
           <div class="panel-head">
-            <h2>История партии</h2>
-            <button class="icon-btn mobile-only" type="button" data-act="close-history" aria-label="Закрыть историю">${icon('close')}</button>
+            <h2>${t('game.history.title')}</h2>
+            <button class="icon-btn mobile-only" type="button" data-act="close-history" aria-label="${t('game.history.close.aria')}">${icon('close')}</button>
           </div>
           <div class="history-nav">
-            <button class="icon-btn" type="button" data-nav="start" title="К началу партии">${icon('back')}</button>
-            <button class="icon-btn" type="button" data-nav="prev" title="Предыдущий ход">${icon('back')}</button>
-            <button class="icon-btn" type="button" data-nav="next" title="Следующий ход">${icon('forward')}</button>
-            <button class="btn btn-ghost btn-small" type="button" data-nav="latest">К текущей</button>
+            <button class="icon-btn" type="button" data-nav="start" title="${t('game.preview.start')}">${icon('back')}</button>
+            <button class="icon-btn" type="button" data-nav="prev" title="${t('game.preview.prev')}">${icon('back')}</button>
+            <button class="icon-btn" type="button" data-nav="next" title="${t('game.preview.next')}">${icon('forward')}</button>
+            <button class="btn btn-ghost btn-small" type="button" data-nav="latest">${t('game.preview.latest')}</button>
           </div>
           <div class="history-list" data-history-list></div>
-          <p class="history-note">Нажмите на ход, чтобы посмотреть позицию. Текущая партия не изменится.</p>
+          <p class="history-note">${t('game.history.note')}</p>
         </aside>
       </div>
       <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
@@ -157,6 +160,9 @@ class GameScreen {
         this.closeHistoryDrawer();
       }
     });
+    this.onFullscreenChange = () => this.updateFullscreenButton();
+    document.addEventListener('fullscreenchange', this.onFullscreenChange);
+    this.updateFullscreenButton();
   }
 
   /* ------------------------------ helpers ------------------------------ */
@@ -202,7 +208,7 @@ class GameScreen {
     const finished = this.game.isFinished;
 
     this.playerCardSlot.innerHTML = cardHTML({
-      side: 'Игрок',
+      side: t('game.side.player'),
       color: this.game.playerColor,
       men: playerCounts.men,
       kings: playerCounts.kings,
@@ -211,7 +217,7 @@ class GameScreen {
       thinking: false,
     });
     this.computerCardSlot.innerHTML = cardHTML({
-      side: 'Компьютер',
+      side: t('game.side.computer'),
       color: this.game.computerColor,
       men: computerCounts.men,
       kings: computerCounts.kings,
@@ -231,31 +237,31 @@ class GameScreen {
       hint = this.resultSubtitle();
       tone = 'finished';
     } else if (this.paused) {
-      status = 'Пауза';
-      hint = 'Партия сохранена. Продолжите, когда будете готовы.';
+      status = t('game.status.paused');
+      hint = t('game.hint.paused');
     } else if (this.preview) {
-      status = 'Просмотр истории';
-      hint = 'Режим просмотра: текущая партия не меняется.';
+      status = t('game.status.preview');
+      hint = t('game.hint.preview');
       tone = 'preview';
     } else if (this.aiThinking || this.game.isComputerTurn) {
-      status = 'Компьютер думает…';
-      hint = 'Компьютер анализирует позицию. Доска остаётся доступной для просмотра.';
+      status = t('game.status.computerThinking');
+      hint = t('game.hint.thinking');
       tone = 'thinking';
     } else if (this.game.chain) {
-      status = 'Продолжите взятие';
+      status = t('game.status.chain');
       const continuations = this.game.chain ? this.game.legalActions().length : 0;
       hint =
         continuations > 1
-          ? 'Доступно несколько продолжений — выберите направление.'
-          : 'Взятие обязательно: выберите подсвеченную клетку.';
+          ? t('game.hint.chainMultiple')
+          : t('game.hint.chainSingle');
       tone = 'alert';
     } else if (mustCapture(this.game.position)) {
-      status = 'Обязательное взятие';
-      hint = 'Есть взятие: выберите шашку, которая может бить.';
+      status = t('game.status.mandatory');
+      hint = t('game.hint.mandatory');
       tone = 'alert';
     } else {
-      status = 'Ваш ход';
-      hint = this.selected != null ? 'Выберите подсвеченную клетку.' : 'Выберите шашку или посмотрите историю.';
+      status = t('game.status.yourMove');
+      hint = this.selected != null ? t('game.hint.selected') : t('game.hint.yourMove');
     }
 
     this.statusEl.textContent = status;
@@ -266,7 +272,7 @@ class GameScreen {
   updateHistory() {
     const entries = this.game.history;
     if (!entries.length) {
-      this.historyList.innerHTML = `<p class="history-empty">Ходов пока нет. Сделайте первый ход — партия начнётся.</p>`;
+      this.historyList.innerHTML = `<p class="history-empty">${t('game.history.empty')}</p>`;
       this.lastHistoryLength = 0;
       return;
     }
@@ -300,7 +306,7 @@ class GameScreen {
           </button>
           ${
             hasSteps
-              ? `<button class="history-expand" type="button" data-expand="${index}" aria-expanded="${expanded}" title="Показать промежуточные взятия">${expanded ? '−' : '+'}</button>`
+              ? `<button class="history-expand" type="button" data-expand="${index}" aria-expanded="${expanded}" title="${t('game.history.expand.aria')}">${expanded ? '−' : '+'}</button>`
               : ''
           }
           ${stepButtons}
@@ -324,9 +330,9 @@ class GameScreen {
     const index = this.preview.moveIndex;
     const step = this.preview.stepIndex;
     let label;
-    if (index < 0) label = 'Начальная позиция';
-    else if (step != null) label = `Просмотр: ход ${index + 1}, шаг ${step + 1}`;
-    else label = `Просмотр: ход ${index + 1} из ${total}`;
+    if (index < 0) label = t('game.preview.initial');
+    else if (step != null) label = t('game.preview.step', { index: index + 1, step: step + 1 });
+    else label = t('game.preview.move', { index: index + 1, total });
     this.previewLabel.textContent = label;
 
     this.el.querySelectorAll('[data-nav]').forEach((button) => {
@@ -423,6 +429,8 @@ class GameScreen {
       this.openHistoryDrawer();
     } else if (act === 'close-history') {
       this.closeHistoryDrawer();
+    } else if (act === 'fullscreen') {
+      this.toggleFullscreen();
     }
   }
 
@@ -565,7 +573,7 @@ class GameScreen {
         if (!this.destroyed) {
           this.aiThinking = false;
           this.updateAll();
-          this.app.toast('Не удалось рассчитать ход компьютера. Попробуйте ещё раз.');
+          this.app.toast(t('game.toast.aiError'));
         }
       }
       this.aiThinking = false;
@@ -681,6 +689,24 @@ class GameScreen {
     }, 220);
   }
 
+  /* ----------------------------- fullscreen ----------------------------- */
+
+  async toggleFullscreen() {
+    await this.app.toggleFullscreen();
+    this.updateFullscreenButton();
+  }
+
+  updateFullscreenButton() {
+    const active = Boolean(document.fullscreenElement);
+    this.el.querySelectorAll('[data-act="fullscreen"]').forEach((button) => {
+      button.classList.toggle('is-on', active);
+      const label = active ? t('game.fullscreen.exit') : t('game.fullscreen.enter');
+      button.setAttribute('aria-label', label);
+      button.setAttribute('title', label);
+      button.innerHTML = icon(active ? 'fullscreenExit' : 'fullscreen');
+    });
+  }
+
   /* -------------------------------- pause ------------------------------ */
 
   pauseGame() {
@@ -692,13 +718,13 @@ class GameScreen {
     this.updateAll();
 
     this.activeModal = openModal({
-      title: 'Пауза',
-      subtitle: 'Партия сохранена на этом устройстве',
-      body: `<p class="modal-message">Ход: <b>${this.game.isPlayerTurn ? 'ваш' : 'компьютера'}</b>. Анимации и расчёт компьютера остановлены.</p>`,
+      title: t('game.pause.titleModal'),
+      subtitle: t('game.pause.subtitle'),
+      body: `<p class="modal-message">${t('game.pause.body', { turn: this.game.isPlayerTurn ? t('game.pause.turn.yours') : t('game.pause.turn.computer') })}</p>`,
       dismissible: false,
       actions: [
         {
-          label: 'Продолжить',
+          label: t('game.pause.resume'),
           kind: 'primary',
           onClick: (close) => {
             this.activeModal = null;
@@ -709,7 +735,7 @@ class GameScreen {
           },
         },
         {
-          label: 'Новая партия',
+          label: t('game.pause.newGame'),
           onClick: (close) => {
             this.activeModal = null;
             close();
@@ -717,7 +743,7 @@ class GameScreen {
           },
         },
         {
-          label: 'В меню',
+          label: t('game.pause.toMenu'),
           onClick: (close) => {
             this.activeModal = null;
             close();
@@ -735,9 +761,9 @@ class GameScreen {
       return;
     }
     const confirmed = await confirmDialog({
-      title: 'Начать новую партию?',
-      message: 'Текущая незавершённая партия будет удалена.',
-      confirmLabel: 'Новая партия',
+      title: t('game.confirm.new.title'),
+      message: t('game.confirm.new.message'),
+      confirmLabel: t('game.confirm.new.confirm'),
     });
     if (confirmed) this.app.navigate('setup');
   }
@@ -748,9 +774,9 @@ class GameScreen {
       return;
     }
     const confirmed = await confirmDialog({
-      title: 'Выйти в главное меню?',
-      message: 'Незавершённая партия сохранится. Вы сможете продолжить её через кнопку «Продолжить».',
-      confirmLabel: 'Выйти в меню',
+      title: t('game.confirm.exit.title'),
+      message: t('game.confirm.exit.message'),
+      confirmLabel: t('game.confirm.exit.confirm'),
     });
     if (!confirmed) return;
     this.app.persistGame(this.game);
@@ -760,22 +786,22 @@ class GameScreen {
   /* ------------------------------- result ------------------------------ */
 
   resultTitle() {
-    if (this.game.status === 'draw') return 'Ничья';
-    return this.game.winner === this.game.playerColor ? 'Победа!' : 'Поражение';
+    if (this.game.status === 'draw') return t('game.result.draw');
+    return this.game.winner === this.game.playerColor ? t('game.result.win') : t('game.result.loss');
   }
 
   resultSubtitle() {
     if (this.game.status === 'draw') {
-      if (this.game.reason === 'repetition') return 'Троекратное повторение позиции.';
-      if (this.game.reason === 'king-clock') return '15 ходов только дамками без взятий.';
-      return 'Партия завершена вничью.';
+      if (this.game.reason === 'repetition') return t('game.result.subtitle.repetition');
+      if (this.game.reason === 'king-clock') return t('game.result.subtitle.kingClock');
+      return t('game.result.subtitle.drawDefault');
     }
     if (this.game.reason === 'no-moves') {
       return this.game.winner === this.game.playerColor
-        ? 'У компьютера не осталось допустимых ходов.'
-        : 'У вас не осталось допустимых ходов.';
+        ? t('game.result.subtitle.noMovesWin')
+        : t('game.result.subtitle.noMovesLoss');
     }
-    return 'Партия завершена.';
+    return t('game.result.subtitle.finished');
   }
 
   handleGameEnd() {
@@ -802,8 +828,8 @@ class GameScreen {
       <div class="result-emblem ${tone}" aria-hidden="true">${emblem}</div>
       <p class="modal-message">${this.resultSubtitle()}</p>
       <div class="result-stats">
-        <span>Ходов: <b>${moves}</b></span>
-        <span>Сложность: <b>${this.difficultyName}</b></span>
+        <span>${t('game.result.moves', { count: moves })}</span>
+        <span>${t('game.result.difficulty', { value: this.difficultyName })}</span>
       </div>`;
 
     this.activeModal = openModal({
@@ -813,7 +839,7 @@ class GameScreen {
       dismissible: true,
       actions: [
         {
-          label: 'Смотреть партию',
+          label: t('game.result.view'),
           onClick: (close) => {
             this.activeModal = null;
             close();
@@ -821,7 +847,7 @@ class GameScreen {
           },
         },
         {
-          label: 'Новая партия',
+          label: t('game.result.new'),
           kind: 'primary',
           onClick: (close) => {
             this.activeModal = null;
@@ -830,7 +856,7 @@ class GameScreen {
           },
         },
         {
-          label: 'В меню',
+          label: t('game.result.menu'),
           onClick: (close) => {
             this.activeModal = null;
             close();
@@ -857,6 +883,7 @@ class GameScreen {
     window.removeEventListener('resize', this.onWindowResize);
     window.removeEventListener('orientationchange', this.onWindowResize);
     document.removeEventListener('keydown', this.onKeyDown);
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
     this.renderer.destroy();
   }
 }

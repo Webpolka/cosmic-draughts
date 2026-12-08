@@ -1,3 +1,5 @@
+import { t } from '../../i18n/index.js';
+
 let activeModal = null;
 
 /**
@@ -47,7 +49,7 @@ export function openModal({ title, subtitle = '', body = '', actions = [], dismi
   if (!actions.length) {
     const button = document.createElement('button');
     button.className = 'btn btn-primary';
-    button.textContent = 'Закрыть';
+    button.textContent = t('modal.close');
     button.addEventListener('click', close);
     actionBar.appendChild(button);
   }
@@ -68,8 +70,8 @@ export function openModal({ title, subtitle = '', body = '', actions = [], dismi
 export function confirmDialog({
   title,
   message,
-  confirmLabel = 'Подтвердить',
-  cancelLabel = 'Отмена',
+  confirmLabel = t('common.confirm'),
+  cancelLabel = t('common.cancel'),
   danger = false,
 }) {
   return new Promise((resolve) => {

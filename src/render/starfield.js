@@ -57,18 +57,23 @@ export class Starfield {
 
   buildStars() {
     const area = this.width * this.height;
-    const density = this.lowPower ? 1 / 26000 : 1 / 11000;
-    const count = Math.max(24, Math.min(220, Math.round(area * density)));
+    const density = this.lowPower ? 1 / 28000 : 1 / 12000;
+    const count = Math.max(24, Math.min(260, Math.round(area * density)));
     const random = mulberry32(20261208 + Math.round(this.width));
-    this.stars = Array.from({ length: count }, () => ({
-      x: random() * this.width,
-      y: random() * this.height,
-      radius: 0.4 + random() * 1.5,
-      alpha: 0.25 + random() * 0.7,
-      phase: random() * Math.PI * 2,
-      speed: 0.4 + random() * 1.2,
-      hue: random() > 0.86 ? (random() > 0.5 ? 'violet' : 'gold') : 'cyan',
-    }));
+    this.stars = Array.from({ length: count }, () => {
+      const depth = random();
+      return {
+        x: random() * this.width,
+        y: random() * this.height,
+        radius: 0.35 + depth * 1.5,
+        alpha: 0.18 + depth * 0.62,
+        phase: random() * Math.PI * 2,
+        twinkleSpeed: 0.25 + random() * 0.75,
+        vx: (random() - 0.5) * (0.006 + depth * 0.018),
+        vy: (random() - 0.5) * (0.006 + depth * 0.018),
+        hue: random() > 0.88 ? (random() > 0.5 ? 'violet' : 'gold') : 'cyan',
+      };
+    });
   }
 
   start() {
@@ -102,7 +107,7 @@ export class Starfield {
     const { ctx } = this;
     ctx.clearRect(0, 0, this.width, this.height);
     for (const star of this.stars) {
-      ctx.globalAlpha = star.alpha * 0.9;
+      ctx.globalAlpha = star.alpha * 0.85;
       ctx.fillStyle = starColor(star.hue);
       ctx.beginPath();
       ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
@@ -129,11 +134,18 @@ export class Starfield {
     const seconds = (time - this.startedAt) / 1000;
 
     for (const star of this.stars) {
-      const twinkle = 0.68 + 0.32 * Math.sin(seconds * star.speed + star.phase);
-      ctx.globalAlpha = Math.max(0.08, star.alpha * twinkle);
+      star.x += star.vx * delta;
+      star.y += star.vy * delta;
+      if (star.x < -4) star.x = this.width + 4;
+      if (star.x > this.width + 4) star.x = -4;
+      if (star.y < -4) star.y = this.height + 4;
+      if (star.y > this.height + 4) star.y = -4;
+
+      const twinkle = 0.55 + 0.45 * Math.sin(seconds * star.twinkleSpeed + star.phase);
+      ctx.globalAlpha = Math.max(0.05, star.alpha * twinkle);
       ctx.fillStyle = starColor(star.hue);
-      if (star.radius > 1.15) {
-        ctx.shadowBlur = 6;
+      if (star.radius > 1.25) {
+        ctx.shadowBlur = 5;
         ctx.shadowColor = starColor(star.hue);
       }
       ctx.beginPath();
@@ -143,28 +155,30 @@ export class Starfield {
     }
     ctx.globalAlpha = 1;
 
-    // Occasional slow shooting star, purely cosmetic.
-    if (!this.shooting && Math.random() < 0.0018) {
+    // Occasional very slow shooting star.
+    if (!this.shooting && Math.random() < 0.0009) {
       this.shooting = {
-        x: this.width * (0.15 + Math.random() * 0.7),
-        y: this.height * (0.05 + Math.random() * 0.35),
+        x: this.width * (0.1 + Math.random() * 0.8),
+        y: this.height * (0.05 + Math.random() * 0.3),
         life: 0,
-        max: 1100,
+        max: 1500,
+        vx: 120,
+        vy: 70,
       };
     }
     if (this.shooting) {
       const s = this.shooting;
       s.life += delta;
       const t = s.life / s.max;
-      const x = s.x + t * 220;
-      const y = s.y + t * 120;
-      const gradient = ctx.createLinearGradient(x - 90, y - 50, x, y);
+      const x = s.x + (t * s.vx * s.max) / 1000;
+      const y = s.y + (t * s.vy * s.max) / 1000;
+      const gradient = ctx.createLinearGradient(x - 80, y - 46, x, y);
       gradient.addColorStop(0, 'rgba(94,231,255,0)');
-      gradient.addColorStop(1, `rgba(190,245,255,${0.8 * (1 - t)})`);
+      gradient.addColorStop(1, `rgba(190,245,255,${0.7 * (1 - t)})`);
       ctx.strokeStyle = gradient;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(x - 90, y - 50);
+      ctx.moveTo(x - 80, y - 46);
       ctx.lineTo(x, y);
       ctx.stroke();
       if (s.life >= s.max) this.shooting = null;

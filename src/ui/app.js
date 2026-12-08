@@ -18,6 +18,7 @@ import { mountStats } from './screens/stats.js';
 import { mountSettings } from './screens/settings.js';
 import { mountRules } from './screens/rules.js';
 import { icon } from './icons.js';
+import { t, getLang, setLang } from '../i18n/index.js';
 
 const SCREENS = {
   menu: mountMenu,
@@ -53,6 +54,9 @@ export class App {
       .init({ enabled: this.settings.musicOn, volume: this.settings.volume })
       .then(() => this.refreshMusicUI());
 
+    this.lang = getLang();
+    try { document.documentElement.lang = this.lang; } catch { /* ignore */ }
+    try { document.title = t('app.title'); } catch { /* ignore */ }
     this.currentName = null;
     this.currentScreen = null;
     this.deferredInstallPrompt = null;
@@ -61,7 +65,7 @@ export class App {
     this.navigate('menu');
 
     if (this.startupError) {
-      setTimeout(() => this.toast(this.startupError, 6000), 400);
+      setTimeout(() => this.toast(t('storage.corruptedGame'), 6000), 400);
     }
   }
 
@@ -95,7 +99,7 @@ export class App {
     window.addEventListener('appinstalled', () => {
       this.deferredInstallPrompt = null;
       this.updateInstallButtons();
-      this.toast('Приложение установлено. Играйте офлайн!');
+      this.toast(t('install.done'));
     });
 
     if (window.matchMedia) {
@@ -113,6 +117,7 @@ export class App {
   }
 
   navigate(name, params = {}) {
+    this.currentParams = params || {};
     const factory = SCREENS[name];
     if (!factory) throw new Error(`Unknown screen: ${name}`);
     if (this.currentScreen?.destroy) {
@@ -145,7 +150,7 @@ export class App {
 
   continueGame() {
     if (!this.savedGame || this.savedGame.status !== 'playing') {
-      this.toast('Нет сохранённой незавершённой партии');
+      this.toast(t('game.toast.noSaved'));
       return;
     }
     this.navigate('game', { game: this.savedGame });
@@ -182,6 +187,17 @@ export class App {
     });
   }
 
+  setLanguage(lang) {
+    if (!setLang(lang)) return;
+    this.lang = lang;
+    try {
+      document.documentElement.lang = lang;
+    } catch {
+      // ignore
+    }
+    if (this.currentName) this.navigate(this.currentName, this.currentParams || {});
+  }
+
   setVolume(volume) {
     const next = Math.min(1, Math.max(0, volume));
     this.settings = { ...this.settings, volume: next };
@@ -202,7 +218,7 @@ export class App {
     this.music.setEnabled(enabled);
     this.refreshMusicUI();
     if (enabled && !this.music.tracks.length) {
-      this.toast('Музыкальные файлы не найдены — игра работает без музыки');
+      this.toast(t('music.noFiles'));
     }
   }
 
@@ -211,7 +227,7 @@ export class App {
     document.querySelectorAll('[data-music-toggle]').forEach((button) => {
       button.classList.toggle('is-on', on);
       button.setAttribute('aria-pressed', String(on));
-      button.setAttribute('title', on ? 'Выключить музыку' : 'Включить музыку');
+      button.setAttribute('title', on ? t('music.toggle.on.title') : t('music.toggle.off.title'));
       button.innerHTML = icon(on ? 'music' : 'musicOff');
     });
     document.querySelectorAll('[data-volume]').forEach((input) => {
@@ -221,7 +237,7 @@ export class App {
       label.textContent = `${Math.round(this.settings.volume * 100)}%`;
     });
     document.querySelectorAll('[data-music-state]').forEach((el) => {
-      el.textContent = on ? 'включена' : 'выключена';
+      el.textContent = on ? t('music.state.on') : t('music.state.off');
     });
   }
 
@@ -229,14 +245,14 @@ export class App {
     document.querySelectorAll('[data-install-app]').forEach((button) => {
       button.hidden = false;
       button.title = this.deferredInstallPrompt
-        ? 'Установить приложение'
-        : 'Показать инструкцию по установке';
+        ? t('install.available')
+        : t('install.instruction');
     });
   }
 
   async promptInstall() {
     if (!this.deferredInstallPrompt) {
-      this.toast('Установка недоступна в этом браузере. Используйте меню браузера → «Установить приложение».');
+      this.toast(t('install.unavailable'));
       return;
     }
     try {
@@ -256,10 +272,10 @@ export class App {
       } else if (document.documentElement.requestFullscreen) {
         await document.documentElement.requestFullscreen();
       } else {
-        this.toast('Полноэкранный режим не поддерживается этим браузером');
+        this.toast(t('fullscreen.unsupported'));
       }
     } catch {
-      this.toast('Не удалось переключить полноэкранный режим');
+      this.toast(t('fullscreen.error'));
     }
   }
 

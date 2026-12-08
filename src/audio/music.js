@@ -1,7 +1,20 @@
 /**
  * The single music player for the whole application.
- * Tracks are plain local OGG files listed in assets/ogg/playlist.json.
+ * Tracks are loaded from the GitHub CDN (jsDelivr).
  */
+
+const CDN_TRACKS = [
+  'https://cdn.jsdelivr.net/gh/Webpolka/cosmic-game-assets@v1.0.0/music/track-01.mp3',
+  'https://cdn.jsdelivr.net/gh/Webpolka/cosmic-game-assets@v1.0.0/music/track-02.mp3',
+  'https://cdn.jsdelivr.net/gh/Webpolka/cosmic-game-assets@v1.0.0/music/track-03.mp3',
+  'https://cdn.jsdelivr.net/gh/Webpolka/cosmic-game-assets@v1.0.0/music/track-04.mp3',
+  'https://cdn.jsdelivr.net/gh/Webpolka/cosmic-game-assets@v1.0.0/music/track-05.mp3',
+  'https://cdn.jsdelivr.net/gh/Webpolka/cosmic-game-assets@v1.0.0/music/track-06.mp3',
+  'https://cdn.jsdelivr.net/gh/Webpolka/cosmic-game-assets@v1.0.0/music/track-07.mp3',
+  'https://cdn.jsdelivr.net/gh/Webpolka/cosmic-game-assets@v1.0.0/music/track-08.mp3',
+  'https://cdn.jsdelivr.net/gh/Webpolka/cosmic-game-assets@v1.0.0/music/track-09.mp3',
+  'https://cdn.jsdelivr.net/gh/Webpolka/cosmic-game-assets@v1.0.0/music/track-10.mp3',
+];
 export class MusicPlayer {
   constructor() {
     this.audio = null;
@@ -15,11 +28,8 @@ export class MusicPlayer {
   }
 
   urlFor(file) {
+    if (typeof file === 'string' && /^https?:\/\//i.test(file)) return file;
     return new URL(`assets/ogg/${encodeURIComponent(file)}`, document.baseURI).href;
-  }
-
-  playlistUrl() {
-    return new URL('assets/ogg/playlist.json', document.baseURI).href;
   }
 
   async init({ enabled = false, volume = 0.45 } = {}) {
@@ -33,19 +43,7 @@ export class MusicPlayer {
   }
 
   async loadPlaylist() {
-    try {
-      const response = await fetch(this.playlistUrl(), { cache: 'no-cache' });
-      if (!response.ok) return;
-      const data = await response.json();
-      const list = Array.isArray(data) ? data : data?.tracks;
-      if (!Array.isArray(list)) return;
-      this.tracks = list.filter(
-        (name) => typeof name === 'string' && /\.(ogg|oga|mp3)$/i.test(name),
-      );
-    } catch {
-      // No playlist / offline first visit: the game works silently.
-      this.tracks = [];
-    }
+    this.tracks = CDN_TRACKS.slice();
   }
 
   ensureAudio() {

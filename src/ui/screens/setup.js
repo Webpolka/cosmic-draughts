@@ -1,6 +1,7 @@
 import { LEVELS, WHITE, BLACK } from '../../engine/constants.js';
 import { confirmDialog } from '../components/modal.js';
 import { icon } from '../icons.js';
+import { t } from '../../i18n/index.js';
 
 export function mountSetup(app) {
   const el = document.createElement('div');
@@ -13,32 +14,32 @@ export function mountSetup(app) {
     {
       id: String(WHITE),
       value: WHITE,
-      label: 'Белые',
-      note: 'Первый ход у вас',
+      label: t('setup.color.white'),
+      note: t('setup.color.white.note'),
       piece: 'white',
     },
     {
       id: String(BLACK),
       value: BLACK,
-      label: 'Чёрные',
-      note: 'Компьютер начнёт первым',
+      label: t('setup.color.black'),
+      note: t('setup.color.black.note'),
       piece: 'black',
     },
     {
       id: 'random',
       value: 'random',
-      label: 'Случайно',
-      note: 'Цвет определится при старте',
+      label: t('setup.color.random'),
+      note: t('setup.color.random.note'),
       piece: 'random',
     },
   ];
 
   el.innerHTML = `
     <header class="sub-header">
-      <button class="icon-btn" type="button" data-back aria-label="Назад в меню">${icon('back')}</button>
+      <button class="icon-btn" type="button" data-back aria-label="${t('setup.back.aria')}">${icon('back')}</button>
       <div class="sub-header-title">
-        <span class="eyebrow">Подготовка</span>
-        <h1>Новая партия</h1>
+        <span class="eyebrow">${t('setup.header.eyebrow')}</span>
+        <h1>${t('setup.header.title')}</h1>
       </div>
       <span class="header-spacer"></span>
     </header>
@@ -46,10 +47,10 @@ export function mountSetup(app) {
     <div class="sheet">
       <section class="sheet-section">
         <div class="section-title">
-          <h2>Ваш цвет</h2>
-          <p>Компьютер всегда играет противоположным цветом.</p>
+          <h2>${t('setup.color.title')}</h2>
+          <p>${t('setup.color.note')}</p>
         </div>
-        <div class="color-options" role="radiogroup" aria-label="Выбор цвета">
+        <div class="color-options" role="radiogroup" aria-label="${t('setup.color.title')}">
           ${colorOptions
             .map(
               (option) => `
@@ -67,17 +68,17 @@ export function mountSetup(app) {
 
       <section class="sheet-section">
         <div class="section-title">
-          <h2>Сложность</h2>
-          <p>Уровень влияет на глубину поиска и время анализа компьютера.</p>
+          <h2>${t('setup.level.title')}</h2>
+          <p>${t('setup.level.note')}</p>
         </div>
-        <div class="level-options" role="radiogroup" aria-label="Выбор сложности">
+        <div class="level-options" role="radiogroup" aria-label="${t('setup.level.title')}">
           ${LEVELS.map(
             (level) => `
             <button class="choice level-choice ${level.id === selectedLevel ? 'is-selected' : ''}"
               type="button" role="radio" aria-checked="${level.id === selectedLevel}"
               data-level="${level.id}">
               <span class="level-num">${level.id}</span>
-              <span class="choice-text"><b>${level.name}</b><small>${level.description}</small></span>
+              <span class="choice-text"><b>${t(`level.${level.id}.name`)}</b><small>${t(`level.${level.id}.desc`)}</small></span>
               <span class="choice-check">${icon('check')}</span>
             </button>`,
           ).join('')}
@@ -85,12 +86,12 @@ export function mountSetup(app) {
       </section>
 
       <div class="setup-summary">
-        <span>Вы: <b data-summary-color>Белые</b></span>
-        <span>Сложность: <b data-summary-level>Средний</b></span>
+        <span>${t('setup.summary.you')}: <b data-summary-color>${t('setup.color.white')}</b></span>
+        <span>${t('setup.summary.difficulty')}: <b data-summary-level>${LEVELS.find((l) => l.id === selectedLevel)?.name || '—'}</b></span>
       </div>
 
       <button class="btn btn-primary btn-large start-game" type="button" data-start>
-        Начать игру ${icon('forward')}
+        ${t('setup.start')} ${icon('forward')}
       </button>
     </div>`;
 
@@ -101,9 +102,9 @@ export function mountSetup(app) {
 
   function updateSummary() {
     const color = colorOptions.find((option) => option.value === selectedColor);
-    summaryColor.textContent = color ? color.label : 'Случайно';
+    summaryColor.textContent = color ? color.label : t('setup.color.random');
     const level = LEVELS.find((item) => item.id === selectedLevel);
-    summaryLevel.textContent = level ? level.name : '—';
+    summaryLevel.textContent = level ? t(`level.${level.id}.name`) : '—';
   }
 
   colorButtons.forEach((button) => {
@@ -139,9 +140,9 @@ export function mountSetup(app) {
     const replace = Boolean(app.savedGame && app.savedGame.status === 'playing');
     if (replace) {
       const confirmed = await confirmDialog({
-        title: 'Начать новую партию?',
-        message: 'Сохранённая незавершённая партия будет заменена новой.',
-        confirmLabel: 'Начать новую',
+        title: t('setup.confirm.replace.title'),
+        message: t('setup.confirm.replace.message'),
+        confirmLabel: t('setup.confirm.replace.confirm'),
       });
       if (!confirmed) {
         starting = false;
