@@ -2,11 +2,52 @@ import { icon } from '../icons.js';
 import { musicButtonHTML, volumeControlHTML } from '../components/musicControls.js';
 import { t, getLang } from '../../i18n/index.js';
 
+const ILLUSTRATION = 'assets/images/menu-checkers.jpg';
+
 export function mountMenu(app) {
   const el = document.createElement('div');
   el.className = 'screen menu-screen';
   const canContinue = Boolean(app.savedGame && app.savedGame.status === 'playing');
   const lang = getLang();
+
+  const actions = [{ key: 'newGame', go: 'setup', icon: 'play', kind: 'primary' }];
+  // Keep the fifth slot so the horseshoe composition stays complete even
+  // before the first game; the action itself already shows a helpful toast.
+  actions.push({
+    key: 'continue',
+    go: 'continue',
+    icon: 'history',
+    kind: 'continue',
+    empty: !canContinue,
+    meta: canContinue
+      ? `${app.savedGame.history.length} ${t('menu.moves')}`
+      : t('menu.noSave'),
+  });
+  actions.push({ key: 'stats', go: 'stats', icon: 'stats' });
+  actions.push({ key: 'settings', go: 'settings', icon: 'gear' });
+  actions.push({ key: 'rules', go: 'rules', icon: 'book' });
+
+  const buttons = actions
+    .map(
+      (action, index) => `
+        <button
+          class="horseshoe-btn hs-kind-${action.kind || 'default'}${action.empty ? ' is-empty' : ''}"
+          type="button"
+          data-slot="${index}"
+          data-go="${action.go}"
+        >
+          <span class="hs-icon" aria-hidden="true">${icon(action.icon)}</span>
+          ${
+            action.meta
+              ? `<span class="hs-body">
+                   <span class="hs-label">${t(`menu.${action.key}`)}</span>
+                   <span class="hs-meta">${action.meta}</span>
+                 </span>`
+              : `<span class="hs-label">${t(`menu.${action.key}`)}</span>`
+          }
+        </button>`,
+    )
+    .join('');
 
   el.innerHTML = `
     <div class="menu-lang" aria-label="${t('menu.lang')}">
@@ -15,61 +56,47 @@ export function mountMenu(app) {
         <button class="lang-btn ${lang === 'en' ? 'is-active' : ''}" type="button" data-lang="en">EN</button>
       </div>
     </div>
+
     <div class="menu-shell">
-      <div class="menu-logo-wrap">
-        <img class="menu-logo" src="${app.asset('assets/images/logo/alyona-logo.png')}" alt="Cosmic Draughts" />
-      </div>
-      <div class="menu-heading">
-        <p class="eyebrow">${icon('spark')} ${t('menu.eyebrow')}</p>
-        <h1 class="game-logo">COSMIC <span>DRAUGHTS</span></h1>
-        <p class="game-tagline">${t('menu.tagline')}</p>
-      </div>
+      <div class="menu-stage">
+        <span class="menu-decor menu-decor-a" aria-hidden="true"></span>
 
-      <nav class="menu-actions" aria-label="${t('common.menu')}">
-        <button class="btn menu-btn menu-btn-main" type="button" data-go="setup">
-          <span class="menu-btn-icon">${icon('play')}</span>
-          <span class="menu-btn-label">${t('menu.newGame')}</span>
-          <span class="menu-btn-arrow">${icon('forward')}</span>
-        </button>
-        ${
-          canContinue
-            ? `<button class="btn menu-btn menu-btn-continue" type="button" data-go="continue">
-                 <span class="menu-btn-icon">${icon('history')}</span>
-                 <span class="menu-btn-body">
-                   <span class="menu-btn-label">${t('menu.continue')}</span>
-                   <small>${app.savedGame.history.length} ${t('menu.moves')}</small>
-                 </span>
-               </button>`
-            : ''
-        }
-        <div class="menu-row">
-          <button class="btn menu-btn" type="button" data-go="stats">
-            <span class="menu-btn-icon">${icon('stats')}</span>
-            <span class="menu-btn-label">${t('menu.stats')}</span>
-          </button>
-          <button class="btn menu-btn" type="button" data-go="settings">
-            <span class="menu-btn-icon">${icon('gear')}</span>
-            <span class="menu-btn-label">${t('menu.settings')}</span>
-          </button>
+        <div class="menu-art">
+          <div class="menu-art-frame">
+            <img
+              class="menu-illustration"
+              src="${app.asset(ILLUSTRATION)}"
+              alt="${t('menu.artAlt')}"
+              width="1024"
+              height="1024"
+              decoding="async"
+            />
+          </div>
+          <div class="menu-heading">
+            <p class="eyebrow">${icon('spark')} ${t('menu.eyebrow')}</p>
+            <h1 class="game-logo">COSMIC <span>DRAUGHTS</span></h1>
+            <p class="game-tagline">${t('menu.tagline')}</p>
+          </div>
         </div>
-        <button class="btn menu-btn menu-btn-wide" type="button" data-go="rules">
-          <span class="menu-btn-icon">${icon('book')}</span>
-          <span class="menu-btn-label">${t('menu.rules')}</span>
-        </button>
-      </nav>
 
-      <div class="menu-music">
-        ${musicButtonHTML()}
-        ${volumeControlHTML(app, { compact: true })}
+        <nav class="menu-horseshoe hs-${actions.length}" aria-label="${t('common.menu')}">
+          ${buttons}
+        </nav>
       </div>
 
-      <p class="menu-foot">${t('menu.foot')}</p>
+      <div class="menu-dock">
+        <div class="menu-music">
+          ${musicButtonHTML()}
+          ${volumeControlHTML(app, { compact: true })}
+        </div>
+        <p class="menu-foot">${t('menu.foot')}</p>
+      </div>
     </div>`;
 
-  const logo = el.querySelector('.menu-logo');
-  logo?.addEventListener('error', () => {
-    const wrap = el.querySelector('.menu-logo-wrap');
-    if (wrap) wrap.hidden = true;
+  const illustration = el.querySelector('.menu-illustration');
+  illustration?.addEventListener('error', () => {
+    const frame = el.querySelector('.menu-art-frame');
+    if (frame) frame.hidden = true;
   });
 
   el.addEventListener('click', (event) => {

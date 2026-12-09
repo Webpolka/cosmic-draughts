@@ -322,7 +322,7 @@ export class Game {
       playerColor: this.playerColor,
       difficulty: this.difficulty,
       position: serializePosition(this.position),
-      initial: this.initial,
+      initial: serializePosition(this.initial),
       history: this.history,
       pending: this.pending,
       lastMove: this.lastMove,

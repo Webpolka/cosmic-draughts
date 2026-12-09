@@ -8,6 +8,7 @@ export function mountSettings(app) {
   el.className = 'screen sheet-screen settings-screen';
   const settings = app.settings;
   const lang = getLang();
+  const fromPause = Boolean(app.currentParams?.returnToPause && app.savedGame?.status === 'playing');
 
   el.innerHTML = `
     <header class="sub-header">
@@ -90,7 +91,12 @@ export function mountSettings(app) {
       <p class="settings-note">${t('settings.note')}</p>
     </div>`;
 
-  el.querySelector('[data-back]').addEventListener('click', () => app.navigate('menu'));
+  const backButton = el.querySelector('[data-back]');
+  backButton.setAttribute('aria-label', fromPause ? t('settings.back.game') : t('settings.back.aria'));
+  backButton.addEventListener('click', () => {
+    if (fromPause) app.navigate('game', { game: app.savedGame, startPaused: true });
+    else app.navigate('menu');
+  });
 
   el.querySelectorAll('[data-lang]').forEach((button) => {
     button.addEventListener('click', () => app.setLanguage(button.dataset.lang));

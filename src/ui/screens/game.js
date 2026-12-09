@@ -11,18 +11,18 @@ import { serializePosition } from '../../engine/game.js';
 
 const TOTAL_PER_SIDE = 12;
 
-export function mountGame(app, { game }) {
-  const screen = new GameScreen(app, game);
+export function mountGame(app, { game, startPaused = false }) {
+  const screen = new GameScreen(app, game, { startPaused });
   return { el: screen.el, destroy: () => screen.destroy() };
 }
 
 class GameScreen {
-  constructor(app, game) {
+  constructor(app, game, { startPaused = false } = {}) {
     this.app = app;
     this.game = game;
     this.selected = null;
     this.busy = false;
-    this.paused = false;
+    this.paused = Boolean(startPaused);
     this.preview = null;
     this.expanded = new Set();
     this.aiThinking = false;
@@ -41,7 +41,8 @@ class GameScreen {
     this.updateAll();
     this.fitBoard();
     requestAnimationFrame(() => this.fitBoard());
-    this.maybeComputerMove();
+    if (this.paused) this.showPauseModal();
+    else this.maybeComputerMove();
   }
 
   get difficultyName() {
@@ -716,7 +717,11 @@ class GameScreen {
     this.selected = null;
     this.app.persistGame(this.game);
     this.updateAll();
+    this.showPauseModal();
+  }
 
+  showPauseModal() {
+    if (this.destroyed) return;
     this.activeModal = openModal({
       title: t('game.pause.titleModal'),
       subtitle: t('game.pause.subtitle'),
@@ -732,6 +737,16 @@ class GameScreen {
             close();
             this.updateAll();
             this.maybeComputerMove();
+          },
+        },
+        {
+          label: t('game.pause.settings'),
+          onClick: (close) => {
+            this.activeModal = null;
+            close();
+            // Keep the game paused and saved; the settings screen returns here.
+            this.app.persistGame(this.game);
+            this.app.navigate('settings', { returnToPause: true });
           },
         },
         {

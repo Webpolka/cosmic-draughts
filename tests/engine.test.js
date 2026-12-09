@@ -582,6 +582,21 @@ test('unfinished capture sequence survives serialization', () => {
   assert.equal(final.position.cells[squareIndex('c3')], 0);
 });
 
+test('a game restored from a save can be saved again', () => {
+  const game = new Game({ playerColor: WHITE, difficulty: 3 });
+  game.applyAction(game.legalActions()[0]);
+  const stored = JSON.parse(JSON.stringify(game.toJSON()));
+
+  const restored = Game.fromJSON(stored);
+  const storedAgain = JSON.parse(JSON.stringify(restored.toJSON()));
+  assert.deepEqual(storedAgain.initial.cells, stored.initial.cells);
+  assert.deepEqual(storedAgain.initial.jumped, stored.initial.jumped);
+
+  const restoredAgain = Game.fromJSON(storedAgain);
+  assert.equal(restoredAgain.status, 'playing');
+  assert.deepEqual(Array.from(restoredAgain.position.cells), Array.from(restored.position.cells));
+});
+
 test('corrupted saves are rejected', () => {
   assert.throws(() => deserializePosition({ cells: [1, 2, 3], turn: 1 }), /доски/);
   assert.throws(
