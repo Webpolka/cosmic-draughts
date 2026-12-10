@@ -2908,6 +2908,11 @@ a {
   flex: 1 1 120px;
 }
 
+/* Fullscreen offer: tall-enough OK target on touch devices. */
+#btn-fullscreen-offer-ok {
+  min-height: 48px;
+}
+
 .result-emblem {
   width: 72px;
   height: 72px;

@@ -19,7 +19,15 @@ import { mountStats } from './screens/stats.js';
 import { mountSettings } from './screens/settings.js';
 import { mountRules } from './screens/rules.js';
 import { icon } from './icons.js';
+import { openModal } from './components/modal.js';
 import { t, getLang, setLang } from '../i18n/index.js';
+
+/**
+ * Session flag for the one-time fullscreen offer shown over the main menu.
+ * Guarded on every access: sessionStorage may be unavailable (private mode,
+ * disabled storage) and must never break startup.
+ */
+const FULLSCREEN_OFFER_SESSION_KEY = 'cosmic-draughts:fullscreen-offer:v1';
 
 const SCREENS = {
   menu: mountMenu,
@@ -62,6 +70,7 @@ export class App {
     this.currentName = null;
     this.currentScreen = null;
     this.deferredInstallPrompt = null;
+    this.fullscreenOfferShown = false;
 
     this.bindGlobalEvents();
     this.navigate('menu');
@@ -139,6 +148,7 @@ export class App {
     this.root.dataset.screen = name;
     this.refreshMusicUI();
     requestAnimationFrame(() => screen.el.classList.add('is-visible'));
+    if (name === 'menu') this.maybeShowFullscreenOffer();
   }
 
   /* ------------------------------- game -------------------------------- */
@@ -320,6 +330,70 @@ export class App {
     } catch {
       this.toast(t('fullscreen.error'));
     }
+  }
+
+  /* --------------------- fullscreen offer (first menu) ------------------ */
+
+  /**
+   * Show the fullscreen offer once per tab session, immediately over the
+   * main menu. The menu is already rendered at this point (`navigate`
+   * mounted it); the modal itself animates in on the next frame. Guarded
+   * by an in-memory flag plus `sessionStorage`, so re-entering the menu
+   * never re-opens it within the session.
+   */
+  maybeShowFullscreenOffer() {
+    if (this.fullscreenOfferShown) return;
+    if (!document.documentElement.requestFullscreen) return;
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(FULLSCREEN_OFFER_SESSION_KEY) === '1';
+    } catch {
+      seen = false;
+    }
+    if (seen) return;
+
+    this.fullscreenOfferShown = true;
+    const modal = openModal({
+      // `aria-label` on the dialog; the visible title is reused, not duplicated.
+      title: t('fullscreen.session.title'),
+      body: `<p class="modal-message">${t('fullscreen.session.message')}</p>`,
+      // OK only: no close/cancel button and no backdrop/Esc dismissal — the
+      // offer is answered (and the session flag set) only via the button.
+      dismissible: false,
+      actions: [
+        {
+          label: t('fullscreen.session.ok'),
+          kind: 'primary',
+          onClick: (close) => this.acceptFullscreenOffer(close),
+        },
+      ],
+    });
+    const okButton = modal.element.querySelector('.modal-actions .btn-primary');
+    if (okButton) {
+      okButton.id = 'btn-fullscreen-offer-ok';
+      okButton.focus();
+    }
+  }
+
+  /**
+   * Accept the fullscreen offer. The session flag is written FIRST, before
+   * any fullscreen attempt, so a browser refusal (or leaving fullscreen
+   * later) never brings the offer back within this tab session. Exits
+   * fullscreen when already active? Never — only enters, and only once.
+   */
+  async acceptFullscreenOffer(close) {
+    try {
+      sessionStorage.setItem(FULLSCREEN_OFFER_SESSION_KEY, '1');
+    } catch {
+      // Storage unavailable: the in-memory flag still suppresses re-shows.
+    }
+    try {
+      close();
+    } catch {
+      // ignore
+    }
+    if (document.fullscreenElement) return;
+    await this.toggleFullscreen();
   }
 
   /* ------------------------------- toast ------------------------------- */

@@ -214,6 +214,9 @@ export default {
   // fullscreen
   'fullscreen.unsupported': 'Полноэкранный режим не поддерживается этим браузером',
   'fullscreen.error': 'Не удалось переключить полноэкранный режим',
+  'fullscreen.session.title': 'ПОЛНОЭКРАННЫЙ РЕЖИМ',
+  'fullscreen.session.message': 'Переключиться в полноэкранный режим для более удобной игры? Выйти из него можно в любой момент клавишей Esc или кнопкой полноэкранного режима.',
+  'fullscreen.session.ok': 'ОК',
 
   // storage errors
   'storage.corruptedGame': 'Сохранённая партия повреждена и была удалена. Начните новую игру.',

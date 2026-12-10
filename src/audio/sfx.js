@@ -12,13 +12,15 @@ const SFX_EVENTS = new Set(['move', 'capture', 'promote', 'win', 'loss', 'draw',
 export function sfxCue(event) {
   switch (event) {
     case 'move':
-      return [[220, 0, 0.07, 'triangle']];
+      // Softened board contact: low sine thud (was a brighter 220 Hz triangle).
+      return [[155, 0, 0.09, 'sine']];
     case 'select':
       return [[330, 0, 0.05, 'triangle']];
     case 'capture':
+      // Softened capture: two low sine thuds (was square+triangle, harsh highs).
       return [
-        [180, 0, 0.09, 'square'],
-        [120, 0.07, 0.12, 'triangle'],
+        [135, 0, 0.1, 'sine'],
+        [92, 0.06, 0.14, 'sine'],
       ];
     case 'promote':
       return [
@@ -103,9 +105,37 @@ export class SfxPlayer {
       }
       const now = typeof ctx.currentTime === 'number' ? ctx.currentTime : 0;
       const master = ctx.createGain ? ctx.createGain() : null;
+      const isContact = event === 'move' || event === 'capture';
+      let contactGain = null;
+      let contactFilter = null;
+      if (isContact && typeof ctx.createBiquadFilter === 'function' && master) {
+        // Route: osc -> master -> lowpass -> contactGain -> destination.
+        // No direct master->destination branch, or highs would leak through.
+        contactFilter = ctx.createBiquadFilter();
+        contactFilter.type = 'lowpass';
+        contactFilter.frequency.value = 700;
+        contactFilter.Q.value = 0.5;
+        contactGain = typeof ctx.createGain === 'function' ? ctx.createGain() : null;
+        if (contactGain && typeof master.connect === 'function') {
+          master.connect(contactFilter);
+          contactFilter.connect(contactGain);
+          contactGain.connect(ctx.destination);
+          contactGain.gain.value = 0.7;
+          if (typeof contactGain.gain.setValueAtTime === 'function') {
+            // Gentle attack/release avoids the click that reads as "shrill".
+            const tailStart = now + 0.2;
+            try {
+              contactGain.gain.setValueAtTime(0.0001, now);
+              contactGain.gain.exponentialRampToValueAtTime(0.7, now + 0.012);
+              contactGain.gain.setValueAtTime(0.7, tailStart);
+              contactGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+            } catch { /* fake/partial contexts: keep constant gain */ }
+          }
+        }
+      }
       if (master) {
         master.gain.value = this.volume;
-        if (typeof master.connect === 'function') master.connect(ctx.destination);
+        if (!contactGain && typeof master.connect === 'function') master.connect(ctx.destination);
       }
       let scheduled = false;
       for (const [freq, offset, duration, type] of sfxCue(event)) {
@@ -114,10 +144,12 @@ export class SfxPlayer {
         osc.type = type;
         osc.frequency.value = freq;
         const start = now + offset;
-        if (master && typeof osc.connect === 'function') osc.connect(master);
-        else if (typeof osc.connect === 'function') osc.connect(ctx.destination);
+        const end = start + duration;
+        if (typeof osc.connect === 'function') {
+          osc.connect(master || ctx.destination);
+        }
         if (typeof osc.start === 'function') osc.start(start);
-        if (typeof osc.stop === 'function') osc.stop(start + duration);
+        if (typeof osc.stop === 'function') osc.stop(end);
         scheduled = true;
       }
       return scheduled;

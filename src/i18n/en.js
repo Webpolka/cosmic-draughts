@@ -205,6 +205,9 @@ export default {
 
   'fullscreen.unsupported': 'Fullscreen mode is not supported by this browser',
   'fullscreen.error': 'Could not toggle fullscreen mode',
+  'fullscreen.session.title': 'FULLSCREEN MODE',
+  'fullscreen.session.message': 'Would you like to switch to fullscreen mode for a more immersive game? You can exit fullscreen at any time with Esc or the fullscreen button.',
+  'fullscreen.session.ok': 'OK',
 
   'storage.corruptedGame': 'The saved game was damaged and has been deleted. Start a new game.',
   'storage.offlineReady': 'Game ready to work offline',
