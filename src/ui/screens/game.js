@@ -514,15 +514,25 @@ class GameScreen {
     if (result.promoted) this.renderer.pulse(action.to, 'gold');
   }
 
+  /** Map an applied action result to an SFX cue (capture/promote/move). */
+  sfxForAction(result, action) {
+    if (result && result.promoted) return 'promote';
+    if (result && result.captured && result.captured.length) return 'capture';
+    if (action && action.type === 'capture') return 'capture';
+    return 'move';
+  }
+
   async makePlayerAction(action) {
     this.busy = true;
     const beforeCells = this.game.position.cells.slice();
     const result = this.game.applyAction(action);
     if (!result.ok) {
       this.busy = false;
+      this.app.playSfx('error');
       this.updateAll();
       return;
     }
+    this.app.playSfx(this.sfxForAction(result, action));
     this.selected = result.finished ? null : (this.game.chain?.pos ?? null);
     this.prepareVisuals(result, action, beforeCells);
     this.app.persistGame(this.game);
@@ -603,6 +613,7 @@ class GameScreen {
           break;
         }
         this.selected = result.finished ? null : (this.game.chain?.pos ?? null);
+        this.app.playSfx(this.sfxForAction(result, action));
         this.prepareVisuals(result, action, beforeCells);
         this.app.persistGame(this.game);
         this.updateAll();
@@ -824,6 +835,13 @@ class GameScreen {
     this.endHandled = true;
     this.selected = null;
     this.cancelAI();
+    this.app.playSfx(
+      this.game.status === 'draw'
+        ? 'draw'
+        : this.game.winner === this.game.playerColor
+          ? 'win'
+          : 'loss',
+    );
     this.app.finishGame(this.game);
     this.updateAll();
 

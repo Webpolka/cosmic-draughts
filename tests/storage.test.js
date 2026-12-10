@@ -71,6 +71,44 @@ test('settings normalization clamps volume and keeps valid difficulty', () => {
   assert.equal(normalizeSettings({ difficulty: 0 }).difficulty, DEFAULT_SETTINGS.difficulty);
 });
 
+test('spec defaults: music 25%, sfx 50% (clean start, scenarios A/C)', () => {
+  fresh();
+  const first = loadSettings();
+  assert.equal(first.volume, 0.25);
+  assert.equal(first.sfxVolume, 0.5);
+  // Corrupt / absent values fall back to the spec defaults, never to NaN.
+  assert.equal(normalizeSettings({}).volume, 0.25);
+  assert.equal(normalizeSettings({}).sfxVolume, 0.5);
+  assert.equal(normalizeSettings({ volume: 'loud', sfxVolume: null }).volume, 0.25);
+  assert.equal(normalizeSettings({ volume: 'loud', sfxVolume: null }).sfxVolume, 0.5);
+  // A legitimate 0 survives normalization (user muted on purpose).
+  assert.equal(normalizeSettings({ volume: 0, sfxVolume: 0 }).volume, 0);
+  assert.equal(normalizeSettings({ volume: 0, sfxVolume: 0 }).sfxVolume, 0);
+});
+
+test('user volumes survive a save/load cycle (scenario B/D)', () => {
+  fresh();
+  const base = loadSettings();
+  saveSettings({ ...base, volume: 0.4, sfxVolume: 0.7 });
+  const restored = loadSettings();
+  assert.equal(restored.volume, 0.4);
+  assert.equal(restored.sfxVolume, 0.7);
+  // Clearing storage returns to spec defaults — nothing resurrects old values.
+  fresh();
+  const again = loadSettings();
+  assert.equal(again.volume, 0.25);
+  assert.equal(again.sfxVolume, 0.5);
+});
+
+test('legacy saves without sfxVolume keep music volume and default sfx to 50%', () => {
+  fresh();
+  localStorage.setItem(KEYS.settings, JSON.stringify({ musicOn: false, volume: 0.33, difficulty: 2 }));
+  const loaded = loadSettings();
+  assert.equal(loaded.volume, 0.33);
+  assert.equal(loaded.sfxVolume, 0.5);
+  assert.equal(loaded.musicOn, false);
+});
+
 test('saved game round trip', () => {
   fresh();
   const game = new Game({ playerColor: BLACK, difficulty: 4 });

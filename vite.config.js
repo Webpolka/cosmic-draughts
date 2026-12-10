@@ -23,7 +23,7 @@ export default defineConfig({
         name: 'Cosmic Draughts',
         short_name: 'Cosmic',
         description: 'Cosmic Draughts — Russian Checkers',
-        lang: 'ru',
+        lang: 'en',
         id: './',
         start_url: './',
         scope: './',

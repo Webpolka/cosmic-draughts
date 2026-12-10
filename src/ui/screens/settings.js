@@ -40,7 +40,15 @@ export function mountSettings(app) {
         </div>
         <div class="setting-row">
           <div class="setting-text"><b>${t('settings.music.volume')}</b><small>${t('settings.music.volume.note')}</small></div>
-          ${volumeControlHTML(app)}
+          ${volumeControlHTML(app, { ariaLabel: t('settings.music.volumeLabel') })}
+        </div>
+      </section>
+
+      <section class="settings-group">
+        <h2>${t('settings.sfx.title')}</h2>
+        <div class="setting-row">
+          <div class="setting-text"><b>${t('settings.sfx.volume')}</b><small>${t('settings.sfx.volume.note')}</small></div>
+          ${volumeControlHTML(app, { kind: 'sfx' })}
         </div>
       </section>
 

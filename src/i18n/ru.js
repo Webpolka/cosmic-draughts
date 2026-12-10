@@ -30,6 +30,7 @@ export default {
   'menu.music': 'Фоновая музыка',
   'menu.foot': 'Работает офлайн · Устанавливается как приложение · Правила русских шашек',
   'menu.lang': 'Язык',
+  'menu.toUniverse': 'Во Вселенную',
 
   // setup
   'setup.header.eyebrow': 'Подготовка',
@@ -171,6 +172,10 @@ export default {
   'settings.music.off': 'выключена',
   'settings.music.volume': 'Громкость',
   'settings.music.volume.note': 'Плавная регулировка',
+  'settings.music.volumeLabel': 'Громкость музыки',
+  'settings.sfx.title': 'Звуковые эффекты',
+  'settings.sfx.volume': 'Громкость эффектов',
+  'settings.sfx.volume.note': 'Звуки ходов, взятий и окончания партии',
   'settings.difficulty.title': 'Сложность по умолчанию',
   'settings.graphics.title': 'Игра и графика',
   'settings.graphics.highlight': 'Подсветка допустимых ходов',
@@ -284,6 +289,7 @@ export default {
   'rules.s09.p3': 'На компьютере и на телефоне используется один и тот же игровой движок, поэтому правила полностью совпадают.',
 
   // errors
+  'app.metaDescription': 'COSMIC DRAUGHTS — Русские шашки. Полноценные русские шашки в космическом стиле с компьютерным противником. Работает офлайн.',
   'error.ai': 'Не удалось рассчитать ход компьютера. Попробуйте ещё раз.',
   'diagram.label': 'Схема',
   'error.corrupted': 'Сохранённая партия повреждена и была удалена. Начните новую игру.',

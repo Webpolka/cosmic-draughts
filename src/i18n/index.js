@@ -5,32 +5,45 @@ import en from './en.js';
 
 const DICTIONARIES = { ru, en };
 const SUPPORTED = Object.keys(DICTIONARIES);
+export const DEFAULT_LANG = 'en';
 
-let current = detectInitial();
+/**
+ * Resolve the interface language from a query string (`?lang=`).
+ * Only exact `ru` / `en` are accepted (case-insensitive); anything else,
+ * including a missing parameter, falls back to English. Other parameters
+ * in the URL are irrelevant here and are never modified by this module.
+ */
+export function languageFromSearch(search) {
+  try {
+    const value = new URLSearchParams(search || '').get('lang');
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(DICTIONARIES, normalized)) {
+        return normalized;
+      }
+    }
+  } catch {
+    // A malformed query string must never break startup.
+  }
+  return DEFAULT_LANG;
+}
 
 function detectInitial() {
+  // The URL parameter is authoritative and is read before the first render
+  // (this module is evaluated synchronously during app bootstrap), so the
+  // interface never flashes in the wrong language. Per the localization
+  // spec, a missing/invalid parameter means English — the saved preference
+  // and the browser locale intentionally do not override the URL.
+  let search = '';
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && DICTIONARIES[saved]) return saved;
+    if (typeof location !== 'undefined' && location) search = location.search || '';
   } catch {
-    // ignore
+    search = '';
   }
-  const candidates = [];
-  try {
-    if (Array.isArray(navigator.languages)) candidates.push(...navigator.languages);
-  } catch {
-    // ignore
-  }
-  try {
-    if (navigator.language) candidates.push(navigator.language);
-  } catch {
-    // ignore
-  }
-  for (const lang of candidates) {
-    if (typeof lang === 'string' && lang.toLowerCase().startsWith('ru')) return 'ru';
-  }
-  return 'en';
+  return languageFromSearch(search);
 }
+
+let current = detectInitial();
 
 export function supportedLanguages() {
   return SUPPORTED.slice();

@@ -50,6 +50,11 @@ export function mountMenu(app) {
     .join('');
 
   el.innerHTML = `
+    <a class="menu-universe" href="https://webpolka.github.io/cosmic-games/" aria-label="${t('menu.toUniverse')}">
+      <span class="universe-arrow" aria-hidden="true">${icon('universeBack')}</span>
+      <span class="universe-label">${t('menu.toUniverse')}</span>
+    </a>
+
     <div class="menu-lang" aria-label="${t('menu.lang')}">
       <div class="lang-switch" role="group" aria-label="${t('menu.lang')}">
         <button class="lang-btn ${lang === 'ru' ? 'is-active' : ''}" type="button" data-lang="ru">RU</button>

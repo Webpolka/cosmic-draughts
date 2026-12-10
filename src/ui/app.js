@@ -1,5 +1,6 @@
 import { Starfield } from '../render/starfield.js';
 import { MusicPlayer } from '../audio/music.js';
+import { SfxPlayer } from '../audio/sfx.js';
 import { Game } from '../engine/game.js';
 import { BLACK, WHITE } from '../engine/constants.js';
 import {
@@ -49,6 +50,7 @@ export class App {
     });
     this.starfield.start();
 
+    this.sfx = new SfxPlayer({ volume: this.settings.sfxVolume });
     this.music = new MusicPlayer();
     this.music
       .init({ enabled: this.settings.musicOn, volume: this.settings.volume })
@@ -87,7 +89,9 @@ export class App {
     document.addEventListener('input', (event) => {
       const input = event.target.closest('[data-volume]');
       if (!input) return;
-      this.setVolume(Number(input.value) / 100);
+      const value = Number(input.value) / 100;
+      if (input.dataset.volumeKind === 'sfx') this.setSfxVolume(value);
+      else this.setVolume(value);
     });
 
     window.addEventListener('beforeinstallprompt', (event) => {
@@ -195,7 +199,27 @@ export class App {
     } catch {
       // ignore
     }
+    try {
+      document.title = t('app.title');
+    } catch {
+      // ignore
+    }
+    try {
+      const meta = document.querySelector('meta[name="description"]');
+      if (meta) meta.setAttribute('content', t('app.metaDescription'));
+    } catch {
+      // ignore
+    }
     if (this.currentName) this.navigate(this.currentName, this.currentParams || {});
+  }
+
+  /** Play a UI/game sound effect at the saved SFX volume; never throws. */
+  playSfx(event) {
+    try {
+      if (this.sfx) this.sfx.play(event);
+    } catch {
+      // Audio must never break gameplay.
+    }
   }
 
   setVolume(volume) {
@@ -203,10 +227,23 @@ export class App {
     this.settings = { ...this.settings, volume: next };
     saveSettings(this.settings);
     this.music.setVolume(next);
-    document.querySelectorAll('[data-volume]').forEach((input) => {
+    document.querySelectorAll('[data-volume]:not([data-volume-kind="sfx"])').forEach((input) => {
       if (document.activeElement !== input) input.value = String(Math.round(next * 100));
     });
     document.querySelectorAll('[data-volume-label]').forEach((label) => {
+      label.textContent = `${Math.round(next * 100)}%`;
+    });
+  }
+
+  setSfxVolume(volume) {
+    const next = Math.min(1, Math.max(0, volume));
+    this.settings = { ...this.settings, sfxVolume: next };
+    saveSettings(this.settings);
+    if (this.sfx) this.sfx.setVolume(next);
+    document.querySelectorAll('[data-volume][data-volume-kind="sfx"]').forEach((input) => {
+      if (document.activeElement !== input) input.value = String(Math.round(next * 100));
+    });
+    document.querySelectorAll('[data-sfx-volume-label]').forEach((label) => {
       label.textContent = `${Math.round(next * 100)}%`;
     });
   }
@@ -230,11 +267,17 @@ export class App {
       button.setAttribute('title', on ? t('music.toggle.on.title') : t('music.toggle.off.title'));
       button.innerHTML = icon(on ? 'music' : 'musicOff');
     });
-    document.querySelectorAll('[data-volume]').forEach((input) => {
+    document.querySelectorAll('[data-volume]:not([data-volume-kind="sfx"])').forEach((input) => {
       if (document.activeElement !== input) input.value = String(Math.round(this.settings.volume * 100));
     });
     document.querySelectorAll('[data-volume-label]').forEach((label) => {
       label.textContent = `${Math.round(this.settings.volume * 100)}%`;
+    });
+    document.querySelectorAll('[data-volume][data-volume-kind="sfx"]').forEach((input) => {
+      if (document.activeElement !== input) input.value = String(Math.round(this.settings.sfxVolume * 100));
+    });
+    document.querySelectorAll('[data-sfx-volume-label]').forEach((label) => {
+      label.textContent = `${Math.round(this.settings.sfxVolume * 100)}%`;
     });
     document.querySelectorAll('[data-music-state]').forEach((el) => {
       el.textContent = on ? t('music.state.on') : t('music.state.off');

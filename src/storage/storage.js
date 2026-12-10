@@ -9,12 +9,26 @@ const KEYS = {
 
 export const DEFAULT_SETTINGS = Object.freeze({
   musicOn: true,
-  volume: 0.45,
+  /** Music / BGM volume: 25% on a first launch (see §4 of the spec). */
+  volume: 0.25,
+  /** SFX / effect volume: 50% on a first launch. */
+  sfxVolume: 0.5,
   difficulty: 3,
   highlightMoves: true,
   reducedGraphics: false,
   reducedAnimations: false,
 });
+
+/**
+ * Clamp a single volume fraction to 0..1. `undefined` (and any non-finite
+ * input) yields `fallback` — used so that missing/corrupt values restore
+ * the spec defaults instead of passing control to a NaN. Note that a
+ * legitimate 0 stays 0: the fallback only applies to absent values.
+ */
+function clampVolume(value, fallback) {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(1, Math.max(0, value));
+}
 
 function read(key) {
   try {
@@ -49,7 +63,10 @@ export function normalizeSettings(raw) {
   const settings = { ...DEFAULT_SETTINGS };
   if (!raw || typeof raw !== 'object') return settings;
   if (typeof raw.musicOn === 'boolean') settings.musicOn = raw.musicOn;
-  if (Number.isFinite(raw.volume)) settings.volume = Math.min(1, Math.max(0, raw.volume));
+  // Legacy saves store music volume under `volume`; new saves also carry
+  // `sfxVolume`. Both default (0.25 / 0.50) when absent or invalid.
+  settings.volume = clampVolume(raw.volume, DEFAULT_SETTINGS.volume);
+  settings.sfxVolume = clampVolume(raw.sfxVolume, DEFAULT_SETTINGS.sfxVolume);
   if (LEVELS.some((l) => l.id === raw.difficulty)) settings.difficulty = raw.difficulty;
   if (typeof raw.highlightMoves === 'boolean') settings.highlightMoves = raw.highlightMoves;
   if (typeof raw.reducedGraphics === 'boolean') settings.reducedGraphics = raw.reducedGraphics;

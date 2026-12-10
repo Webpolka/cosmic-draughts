@@ -46,7 +46,19 @@ globalThis.document = {
 globalThis.Audio = FakeAudio;
 
 const { MusicPlayer, shuffleIndices } = await import('../src/audio/music.js');
-const { MUSIC_TRACKS } = await import('../src/audio/musicTracks.js');
+const { loadCdnTracks, resetCdnTracksCache, CDN_TRACKS_URL } = await import('../src/audio/cdnTracks.js');
+
+// Fake centralized CDN playlist injected into the player: the tests must
+// never touch the network, and the game keeps no local track list anymore.
+const FAKE_TRACKS = Array.from(
+  { length: 16 },
+  (_, i) => `https://cdn.example.test/tracks/track-${String(i + 1).padStart(2, '0')}.mp3`,
+);
+const fakeLoad = async () => FAKE_TRACKS.slice();
+
+function makePlayer(seed) {
+  return new MusicPlayer({ random: seeded(seed), loadTracks: fakeLoad });
+}
 
 /** Deterministic PRNG so shuffle behaviour can be asserted reliably. */
 function seeded(seed) {
@@ -61,21 +73,44 @@ function sortedIndices(length) {
   return Array.from({ length }, (_, index) => index);
 }
 
-test('16 CDN tracks are used and the old embedded list is gone', async () => {
-  assert.equal(MUSIC_TRACKS.length, 16);
-  assert.equal(new Set(MUSIC_TRACKS).size, 16);
-  for (const url of MUSIC_TRACKS) {
-    assert.match(url, /cdn\.jsdelivr\.net/);
-    assert.match(url, /@v1\.0\.1\/music\/track-\d{2}\.mp3$/);
-  }
+test('CDN loader imports the centralized CDN_TRACKS export (injected importer)', async () => {
+  resetCdnTracksCache();
+  const seenUrls = [];
+  const tracks = await loadCdnTracks(async (url) => {
+    seenUrls.push(url);
+    return { CDN_TRACKS: FAKE_TRACKS };
+  });
+  assert.deepEqual(seenUrls, [CDN_TRACKS_URL]);
+  assert.match(CDN_TRACKS_URL, /cosmic-game-assets@v[\d.]+\/exports\/cdn-tracks\.js$/);
+  assert.deepEqual(tracks, FAKE_TRACKS);
+  // Cached: a second call must not re-import.
+  const again = await loadCdnTracks(async () => {
+    throw new Error('must not be called');
+  });
+  assert.deepEqual(again, FAKE_TRACKS);
+  resetCdnTracksCache();
+});
 
-  const player = new MusicPlayer({ random: seeded(1) });
+test('CDN loader failure yields an empty playlist instead of crashing', async () => {
+  resetCdnTracksCache();
+  const tracks = await loadCdnTracks(async () => {
+    throw new Error('offline');
+  });
+  assert.deepEqual(tracks, []);
+  resetCdnTracksCache();
+});
+
+test('player uses the injected CDN playlist', async () => {
+  assert.equal(FAKE_TRACKS.length, 16);
+  assert.equal(new Set(FAKE_TRACKS).size, 16);
+
+  const player = makePlayer(1);
   const count = await player.init({ enabled: true, volume: 0.4 });
   assert.equal(count, 16);
   assert.equal(player.tracks.length, 16);
-  assert.deepEqual(player.tracks, MUSIC_TRACKS.slice());
+  assert.deepEqual(player.tracks, FAKE_TRACKS.slice());
   assert.ok(player.audio);
-  assert.match(player.audio.src, /cdn\.jsdelivr\.net/);
+  assert.match(player.audio.src, /track-\d{2}\.mp3$/);
   assert.equal(player.audio.volume, 0.4);
   assert.equal(player.audio.paused, false);
   player.destroy();
@@ -90,7 +125,7 @@ test('shuffleIndices returns every index exactly once', () => {
 });
 
 test('a full cycle plays all 16 tracks without repeats', async () => {
-  const player = new MusicPlayer({ random: seeded(7) });
+  const player = makePlayer(7);
   await player.init({ enabled: true, volume: 0.3 });
 
   const seen = [player.trackIndex];
@@ -104,7 +139,7 @@ test('a full cycle plays all 16 tracks without repeats', async () => {
 });
 
 test('the next cycle is reshuffled, complete, and does not repeat at the seam', async () => {
-  const player = new MusicPlayer({ random: seeded(123) });
+  const player = makePlayer(123);
   await player.init({ enabled: true, volume: 0.3 });
 
   const firstCycle = [player.trackIndex];
@@ -129,7 +164,7 @@ test('the next cycle is reshuffled, complete, and does not repeat at the seam', 
 });
 
 test('broken tracks are skipped one by one and never loop forever', async () => {
-  const player = new MusicPlayer({ random: seeded(9) });
+  const player = makePlayer(9);
   await player.init({ enabled: true, volume: 0.3 });
 
   const attempted = new Set();
@@ -155,7 +190,7 @@ test('broken tracks are skipped one by one and never loop forever', async () => 
 });
 
 test('a single failed track does not stop the playlist', async () => {
-  const player = new MusicPlayer({ random: seeded(11) });
+  const player = makePlayer(11);
   await player.init({ enabled: true, volume: 0.3 });
 
   const first = player.audio.src;
@@ -172,7 +207,7 @@ test('a single failed track does not stop the playlist', async () => {
 });
 
 test('enabling and disabling reuses one player and does not restart the track', async () => {
-  const player = new MusicPlayer({ random: seeded(3) });
+  const player = makePlayer(3);
   await player.init({ enabled: false, volume: 0.5 });
   assert.equal(player.audio, null);
 
@@ -193,7 +228,7 @@ test('enabling and disabling reuses one player and does not restart the track', 
 });
 
 test('volume changes and mute are applied to the audio element', async () => {
-  const player = new MusicPlayer({ random: seeded(5) });
+  const player = makePlayer(5);
   await player.init({ enabled: false, volume: 0.5 });
   player.setVolume(1.4);
   assert.equal(player.volume, 1);
@@ -202,4 +237,23 @@ test('volume changes and mute are applied to the audio element', async () => {
   player.setEnabled(true);
   assert.equal(player.audio.volume, 0.25);
   player.destroy();
+});
+
+test('volume 0 is preserved (not replaced by a default) and defaults to 0.25', async () => {
+  const silent = makePlayer(21);
+  await silent.init({ enabled: false, volume: 0 });
+  assert.equal(silent.volume, 0);
+  silent.setVolume(0);
+  assert.equal(silent.volume, 0);
+  silent.destroy();
+
+  const defaulted = makePlayer(22);
+  await defaulted.init({ enabled: false });
+  assert.equal(defaulted.volume, 0.25);
+  defaulted.destroy();
+
+  const invalid = makePlayer(23);
+  await invalid.init({ enabled: false, volume: Number.NaN });
+  assert.equal(invalid.volume, 0.25);
+  invalid.destroy();
 });

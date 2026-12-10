@@ -4,7 +4,17 @@
  * per cycle, then the whole playlist is reshuffled for the next cycle.
  */
 
-import { MUSIC_TRACKS } from './musicTracks.js';
+import { DEFAULT_SETTINGS } from '../storage/storage.js';
+import { loadCdnTracks } from './cdnTracks.js';
+
+/** Spec default for music volume when the caller provides none (§4). */
+const FALLBACK_VOLUME = DEFAULT_SETTINGS.volume;
+
+function clampVolume(value, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(1, Math.max(0, n));
+}
 
 /**
  * Fisher–Yates shuffle of track indices.
@@ -20,8 +30,9 @@ export function shuffleIndices(length, random = Math.random) {
 }
 
 export class MusicPlayer {
-  constructor({ random = Math.random } = {}) {
+  constructor({ random = Math.random, loadTracks = loadCdnTracks } = {}) {
     this.random = random;
+    this._loadTracks = loadTracks;
     this.audio = null;
     this.tracks = [];
     this.queue = [];
@@ -29,7 +40,7 @@ export class MusicPlayer {
     this.lastPlayedIndex = -1;
     this.cycle = 0;
     this.enabled = false;
-    this.volume = 0.45;
+    this.volume = FALLBACK_VOLUME;
     this.ready = false;
     this.gestureBound = false;
     this.failures = 0;
@@ -39,18 +50,18 @@ export class MusicPlayer {
     this.onChange = null;
   }
 
-  async init({ enabled = false, volume = 0.45 } = {}) {
+  async init({ enabled = false, volume = FALLBACK_VOLUME } = {}) {
     this.enabled = Boolean(enabled);
-    this.volume = Math.min(1, Math.max(0, Number(volume) || 0.45));
-    this.loadPlaylist();
+    this.volume = clampVolume(volume, FALLBACK_VOLUME);
+    await this.loadPlaylist();
     this.ready = true;
     if (this.enabled && this.tracks.length) this.tryPlay();
     this.bindGesture();
     return this.tracks.length;
   }
 
-  loadPlaylist() {
-    this.tracks = MUSIC_TRACKS.slice();
+  async loadPlaylist() {
+    this.tracks = await this._loadTracks();
     this.queue = [];
     this.failures = 0;
     this.suspended = false;
@@ -184,8 +195,8 @@ export class MusicPlayer {
     this.failures = 0;
     if (!this.ready) return;
     if (!this.tracks.length) {
-      this.loadPlaylist();
-      this.tryPlay();
+      // Retry the CDN import once; never loop on a failing module.
+      this.loadPlaylist().then(() => this.tryPlay()).catch(() => {});
       return;
     }
     this.tryPlay();
@@ -210,7 +221,7 @@ export class MusicPlayer {
   }
 
   setVolume(volume) {
-    this.volume = Math.min(1, Math.max(0, Number(volume) || 0));
+    this.volume = clampVolume(volume, 0);
     if (this.audio) this.audio.volume = this.volume;
   }
 

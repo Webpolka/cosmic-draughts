@@ -28,6 +28,7 @@ export default {
   'menu.music': 'Background music',
   'menu.foot': 'Works offline · Installable as an app · Russian draughts rules',
   'menu.lang': 'Language',
+  'menu.toUniverse': 'Go to Universe',
 
   'setup.header.eyebrow': 'Preparation',
   'setup.header.title': 'New game',
@@ -165,6 +166,10 @@ export default {
   'settings.music.off': 'off',
   'settings.music.volume': 'Volume',
   'settings.music.volume.note': 'Smooth adjustment',
+  'settings.music.volumeLabel': 'Music volume',
+  'settings.sfx.title': 'Sound effects',
+  'settings.sfx.volume': 'Effect volume',
+  'settings.sfx.volume.note': 'Move, capture and finish sounds',
   'settings.difficulty.title': 'Default difficulty',
   'settings.graphics.title': 'Game and graphics',
   'settings.graphics.highlight': 'Highlight legal moves',
@@ -269,6 +274,7 @@ export default {
   'rules.s09.p2': 'Clicking the selected piece again removes the highlight. During a mandatory series choosing another piece or ending the move early is unavailable.',
   'rules.s09.p3': 'The same game engine is used on computer and phone, so the rules are identical.',
 
+  'app.metaDescription': 'COSMIC DRAUGHTS — Russian Checkers. A full cosmic-themed Russian draughts game against the computer. Works offline.',
   'error.ai': 'Could not calculate the computer move. Try again.',
   'diagram.label': 'Diagram',
   'error.corrupted': 'The saved game was damaged and has been deleted. Start a new game.',
