@@ -2824,7 +2824,8 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: calc(18px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+    calc(18px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   background: rgba(2, 4, 12, 0.74);
   backdrop-filter: blur(7px);
   opacity: 0;
@@ -2842,8 +2843,13 @@ a {
 .modal {
   position: relative;
   width: min(430px, 100%);
+  max-width: 100%;
+  min-width: 0;
   max-height: min(86dvh, 620px);
   overflow-y: auto;
+  /* Long content scrolls vertically only; clip (not a scroll container)
+     keeps any decorative bleed from adding horizontal scroll. */
+  overflow-x: clip;
   padding: clamp(20px, 4vw, 28px);
   border-radius: var(--radius-lg);
   border: 1px solid rgba(94, 231, 255, 0.3);
@@ -2859,7 +2865,9 @@ a {
 
 .modal-glow {
   position: absolute;
-  inset: -40% -20% auto;
+  /* No horizontal overhang: a negative left/right offset here made the
+     dialog's scrollable overflow wider than the dialog itself. */
+  inset: -40% 0 auto;
   height: 130px;
   background: radial-gradient(50% 100% at 50% 0%, rgba(94, 231, 255, 0.22), transparent 70%);
   pointer-events: none;
@@ -2867,6 +2875,8 @@ a {
 
 .modal-title {
   position: relative;
+  min-width: 0;
+  overflow-wrap: break-word;
   font-size: clamp(1.35rem, 5vw, 1.7rem);
   font-weight: 800;
   letter-spacing: 0.03em;
@@ -2878,6 +2888,8 @@ a {
 
 .modal-subtitle {
   position: relative;
+  min-width: 0;
+  overflow-wrap: break-word;
   margin-top: 4px;
   font-size: 0.62rem;
   letter-spacing: 0.26em;
@@ -2887,10 +2899,13 @@ a {
 
 .modal-body {
   position: relative;
+  min-width: 0;
   margin-top: 16px;
 }
 
 .modal-message {
+  min-width: 0;
+  overflow-wrap: break-word;
   font-size: 0.86rem;
   line-height: 1.65;
   color: #c7d6ef;
@@ -2906,6 +2921,10 @@ a {
 
 .modal-actions .btn {
   flex: 1 1 120px;
+  /* A flex item refuses to shrink below its content by default; allow
+     long RU/EN labels to wrap onto the next line inside the button. */
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 /* Fullscreen offer: tall-enough OK target on touch devices. */
@@ -2947,7 +2966,8 @@ a {
 
 .result-stats {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 8px 18px;
   justify-content: center;
   margin-top: 14px;
   padding-top: 14px;
@@ -2970,7 +2990,30 @@ a {
   flex-direction: column;
   gap: 8px;
   width: min(420px, calc(100vw - 28px));
-  pointer-events: none;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+/* Optional action inside a toast (e.g. the Service Worker update
+   toast's Reload button). Only the button itself is clickable; the
+   toast surface stays passive. */
+.toast-action {
+  margin-left: 12px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(94, 231, 255, 0.5);
+  background: rgba(94, 231, 255, 0.14);
+  color: var(--cyan);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.toast-action:hover {
+  background: rgba(94, 231, 255, 0.26);
 }
 
 .toast {

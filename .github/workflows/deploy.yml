@@ -39,8 +39,12 @@ jobs:
       - name: Verify production output
         run: |
           test -f dist/index.html
+          test -f dist/en/index.html
+          test -f dist/ru/index.html
           test -f dist/sw.js
           test -f dist/manifest.webmanifest
+          test -f dist/sitemap.xml
+          test -f dist/robots.txt
           test -d dist/assets
           echo "Production build verified."
 

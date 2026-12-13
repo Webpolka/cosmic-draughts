@@ -20,7 +20,13 @@ import { mountSettings } from './screens/settings.js';
 import { mountRules } from './screens/rules.js';
 import { icon } from './icons.js';
 import { openModal } from './components/modal.js';
-import { t, getLang, setLang } from '../i18n/index.js';
+import { t, getLang, setLocale, onLocaleChange, bindUniverseLink } from '../i18n/index.js';
+import {
+  bindInstallPrompt,
+  isStandalone,
+  onInstallAvailability,
+  requestInstall,
+} from '../pwa/install.js';
 
 /**
  * Session flag for the one-time fullscreen offer shown over the main menu.
@@ -66,13 +72,21 @@ export class App {
 
     this.lang = getLang();
     try { document.documentElement.lang = this.lang; } catch { /* ignore */ }
-    try { document.title = t('app.title'); } catch { /* ignore */ }
     this.currentName = null;
+    this.currentParams = null;
     this.currentScreen = null;
-    this.deferredInstallPrompt = null;
     this.fullscreenOfferShown = false;
 
     this.bindGlobalEvents();
+    // Re-render the current screen when the language changes through the
+    // i18n module (language buttons and browser Back/Forward alike). The
+    // initial navigate below renders the first screen, so a change that
+    // fires before it is a no-op.
+    onLocaleChange(() => {
+      this.lang = getLang();
+      try { document.documentElement.lang = this.lang; } catch { /* ignore */ }
+      if (this.currentName) this.navigate(this.currentName, this.currentParams || {});
+    });
     this.navigate('menu');
 
     if (this.startupError) {
@@ -110,10 +124,16 @@ export class App {
     });
 
     window.addEventListener('appinstalled', () => {
-      this.deferredInstallPrompt = null;
       this.updateInstallButtons();
       this.toast(t('install.done'));
     });
+
+    // PWA install prompt: single module (src/pwa/install.js). The button
+    // stays visible until installed/standalone; a click runs the real
+    // system dialog when available, else platform instructions.
+    bindInstallPrompt({ onAvailable: () => this.updateInstallButtons() });
+    onInstallAvailability(() => this.updateInstallButtons());
+    this.bindStandaloneVisibility();
 
     if (window.matchMedia) {
       const query = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -126,7 +146,12 @@ export class App {
   }
 
   asset(path) {
-    return new URL(path, document.baseURI).href;
+    // Build from the app base (BASE_URL), never from document.baseURI or
+    // the current URL: on /ru/ and /en/ pages a relative resolution would
+    // wrongly produce /ru/assets/... instead of /cosmic-draughts/assets/...
+    const base = import.meta.env.BASE_URL || './';
+    const clean = String(path).replace(/^\.\//, '').replace(/^\//, '');
+    return new URL(clean, new URL(base, window.location.href)).href;
   }
 
   navigate(name, params = {}) {
@@ -146,6 +171,9 @@ export class App {
     this.currentScreen = screen;
     this.root.appendChild(screen.el);
     this.root.dataset.screen = name;
+    const universeLink = screen.el.querySelector('.menu-universe');
+    if (universeLink) bindUniverseLink(universeLink);
+    this.syncStandaloneVisibility(screen.el);
     this.refreshMusicUI();
     requestAnimationFrame(() => screen.el.classList.add('is-visible'));
     if (name === 'menu') this.maybeShowFullscreenOffer();
@@ -202,25 +230,34 @@ export class App {
   }
 
   setLanguage(lang) {
-    if (!setLang(lang)) return;
-    this.lang = lang;
-    try {
-      document.documentElement.lang = lang;
-    } catch {
-      // ignore
+    // Delegates to the i18n module: persists the shared key, moves the URL
+    // segment via History API and notifies listeners, which re-render the
+    // current screen (see the onLocaleChange wiring in the constructor).
+    setLocale(lang);
+  }
+
+  /**
+   * Standalone (installed PWA) chrome rules, adapted from Cosmic Chess:
+   * an installed app already owns the screen, so the "Go to Universe"
+   * link and the fullscreen buttons are hidden completely (`.is-hidden`
+   * is display:none, so no empty space remains). In a normal browser tab
+   * everything stays visible.
+   */
+  syncStandaloneVisibility(rootEl = this.root) {
+    const standalone = isStandalone();
+    rootEl.querySelectorAll('.menu-universe, [data-act="fullscreen"], [data-fullscreen]').forEach((el) => {
+      el.classList.toggle('is-hidden', standalone);
+    });
+  }
+
+  bindStandaloneVisibility() {
+    this.syncStandaloneVisibility();
+    for (const query of ['(display-mode: standalone)', '(display-mode: minimal-ui)']) {
+      const mq = window.matchMedia?.(query);
+      if (!mq) continue;
+      if (typeof mq.addEventListener === 'function') mq.addEventListener('change', () => this.syncStandaloneVisibility());
+      else if (typeof mq.addListener === 'function') mq.addListener(() => this.syncStandaloneVisibility());
     }
-    try {
-      document.title = t('app.title');
-    } catch {
-      // ignore
-    }
-    try {
-      const meta = document.querySelector('meta[name="description"]');
-      if (meta) meta.setAttribute('content', t('app.metaDescription'));
-    } catch {
-      // ignore
-    }
-    if (this.currentName) this.navigate(this.currentName, this.currentParams || {});
   }
 
   /** Play a UI/game sound effect at the saved SFX volume; never throws. */
@@ -295,26 +332,31 @@ export class App {
   }
 
   updateInstallButtons() {
+    // Visibility comes from the install module (visible until installed
+    // or standalone). Keep the title in step with the instructions text.
+    const visible = !isStandalone();
     document.querySelectorAll('[data-install-app]').forEach((button) => {
-      button.hidden = false;
-      button.title = this.deferredInstallPrompt
-        ? t('install.available')
-        : t('install.instruction');
+      button.hidden = !visible;
+      button.classList.toggle('is-hidden', !visible);
+      button.title = t('install.instruction');
+    });
+    this.syncStandaloneVisibility();
+  }
+
+  /** Show platform install instructions in the existing modal system. */
+  showInstallHelp(kind) {
+    const isIosHelp = kind === 'ios';
+    openModal({
+      title: t(isIosHelp ? 'install.helpTitle' : 'install.helpBrowserTitle'),
+      body: `<p class="modal-message">${t(isIosHelp ? 'install.helpText' : 'install.helpBrowserText')}</p>`,
+      actions: [{ label: t('install.gotIt'), kind: 'primary', onClick: (close) => close() }],
     });
   }
 
   async promptInstall() {
-    if (!this.deferredInstallPrompt) {
-      this.toast(t('install.unavailable'));
-      return;
-    }
-    try {
-      this.deferredInstallPrompt.prompt();
-      await this.deferredInstallPrompt.userChoice;
-    } catch {
-      // ignore
-    }
-    this.deferredInstallPrompt = null;
+    const result = await requestInstall({ showHelp: (kind) => this.showInstallHelp(kind) });
+    if (result === 'accepted') this.toast(t('install.opened'));
+    else if (result === 'dismissed') this.toast(t('install.dismissed'));
     this.updateInstallButtons();
   }
 
@@ -343,6 +385,9 @@ export class App {
    */
   maybeShowFullscreenOffer() {
     if (this.fullscreenOfferShown) return;
+    // An installed PWA already owns the screen: skip the browser
+    // fullscreen offer entirely (same rule as Cosmic Chess entry).
+    if (isStandalone()) return;
     if (!document.documentElement.requestFullscreen) return;
     let seen = false;
     try {
@@ -398,7 +443,7 @@ export class App {
 
   /* ------------------------------- toast ------------------------------- */
 
-  toast(message, duration = 3200) {
+  toast(message, duration = 3200, action = null) {
     let container = document.querySelector('.toast-stack');
     if (!container) {
       container = document.createElement('div');
@@ -407,12 +452,30 @@ export class App {
     }
     const toast = document.createElement('div');
     toast.className = 'toast';
-    toast.textContent = message;
+    const label = document.createElement('span');
+    label.textContent = message;
+    toast.appendChild(label);
+    if (action && action.label && typeof action.onClick === 'function') {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'toast-action';
+      button.textContent = action.label;
+      button.addEventListener('click', () => {
+        action.onClick();
+        toast.classList.remove('is-visible');
+        setTimeout(() => toast.remove(), 250);
+      });
+      toast.appendChild(button);
+    }
     container.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('is-visible'));
-    setTimeout(() => {
-      toast.classList.remove('is-visible');
-      setTimeout(() => toast.remove(), 250);
-    }, duration);
+    // duration 0 means persistent (used by the SW update toast, which
+    // carries its own Reload action and waits for the user).
+    if (duration > 0) {
+      setTimeout(() => {
+        toast.classList.remove('is-visible');
+        setTimeout(() => toast.remove(), 250);
+      }, duration);
+    }
   }
 }

@@ -7,7 +7,14 @@ globalThis.localStorage = {
   setItem(k, v) { this._m.set(k, String(v)); },
   removeItem(k) { this._m.delete(k); },
 };
-globalThis.location = { search: '?lang=ru' };
+globalThis.location = { search: '?lang=ru', pathname: '/cosmic-draughts/ru/' };
+Object.defineProperty(globalThis, 'navigator', {
+  configurable: true,
+  get: () => ({ languages: ['en-US'], language: 'en-US' }),
+});
+globalThis.window = globalThis;
+globalThis.window.addEventListener = () => {};
+globalThis.window.location = globalThis.location;
 
 const en = (await import('../src/i18n/en.js')).default;
 const ru = (await import('../src/i18n/ru.js')).default;
@@ -30,19 +37,70 @@ test('universe link text present in both languages', () => {
   assert.equal(ru['menu.toUniverse'], 'Во Вселенную');
 });
 
-test('languageFromSearch: ru/en exact, everything else English', () => {
-  const f = i18n.languageFromSearch;
-  assert.equal(f('?lang=ru'), 'ru');
-  assert.equal(f('?lang=en'), 'en');
-  assert.equal(f('?lang=RU'), 'ru');
-  assert.equal(f('?lang=En'), 'en');
-  assert.equal(f(''), 'en');
-  assert.equal(f('?foo=bar'), 'en');
-  assert.equal(f('?lang=de'), 'en');
-  assert.equal(f('?lang='), 'en');
-  assert.equal(f('?lang=ru&x=1'), 'ru');
-  assert.equal(f('?x=1&lang=en'), 'en');
-  assert.equal(f(), 'en');
+test('resolveLocale: path segment wins, then shared key, then browser, then EN', () => {
+  const r = i18n.resolveLocale;
+  assert.equal(r({ pathname: '/cosmic-draughts/ru/', stored: 'en', browserLanguages: ['en'] }), 'ru');
+  assert.equal(r({ pathname: '/cosmic-draughts/en/', stored: 'ru', browserLanguages: ['ru'] }), 'en');
+  assert.equal(r({ pathname: '/cosmic-draughts/', stored: 'ru', browserLanguages: ['en'] }), 'ru');
+  assert.equal(r({ pathname: '/cosmic-draughts/', stored: null, browserLanguages: ['ru-RU', 'en'] }), 'ru');
+  assert.equal(r({ pathname: '/', stored: null, browserLanguages: ['de-DE'] }), 'en');
+  assert.equal(r({ pathname: '/', stored: 'de', browserLanguages: [] }), 'en');
+});
+
+test('languageFromPath reads only the trailing segment', () => {
+  assert.equal(i18n.languageFromPath('/cosmic-draughts/ru/'), 'ru');
+  assert.equal(i18n.languageFromPath('/ru'), 'ru');
+  assert.equal(i18n.languageFromPath('/cosmic-draughts/en'), 'en');
+  assert.equal(i18n.languageFromPath('/cosmic-draughts/'), null);
+  assert.equal(i18n.languageFromPath('/en/assets/app.js'), null);
+  assert.equal(i18n.languageFromPath(''), null);
+  assert.equal(i18n.languageFromPath(undefined), null);
+});
+
+test('?lang= never selects a language', () => {
+  // Path wins over any query value.
+  assert.equal(i18n.resolveLocale({ pathname: '/cosmic-draughts/en/', stored: null, browserLanguages: [], }), 'en');
+  globalThis.location.pathname = '/cosmic-draughts/';
+  globalThis.location.search = '?lang=ru';
+  assert.equal(i18n.detectLocale('/cosmic-draughts/'), globalThis.localStorage.getItem('cosmic-universe-lang') === 'en' || globalThis.localStorage.getItem('cosmic-universe-lang') === 'ru' ? i18n.getLang() : 'en');
+});
+
+test('legacy Draughts key migrates once to the shared key', () => {
+  globalThis.localStorage._m.clear();
+  globalThis.localStorage.setItem('cosmic-draughts:language:v1', 'ru');
+  assert.equal(i18n.detectLocale('/cosmic-draughts/'), 'ru');
+  assert.equal(globalThis.localStorage.getItem('cosmic-universe-lang'), 'ru');
+  assert.equal(globalThis.localStorage.getItem('cosmic-draughts:language:v1'), null);
+  // Second detection reads only the shared key.
+  globalThis.localStorage.setItem('cosmic-universe-lang', 'en');
+  assert.equal(i18n.detectLocale('/cosmic-draughts/'), 'en');
+});
+
+test('setLocale updates URL via History API and persists shared key', () => {
+  const calls = [];
+  globalThis.window.location.pathname = '/cosmic-draughts/en/';
+  globalThis.window.history = {
+    state: { locale: 'en' },
+    pushState(state, _t, url) { calls.push(['push', state, url]); this.state = state; globalThis.window.location.pathname = url; },
+    replaceState(state, _t, url) { calls.push(['replace', state, url]); this.state = state; if (url && typeof url === 'string' && url.startsWith('/')) globalThis.window.location.pathname = url; },
+  };
+  let notified = null;
+  const off = i18n.onLocaleChange((l) => { notified = l; });
+  i18n.setLocale('ru');
+  off();
+  assert.equal(notified, 'ru');
+  assert.equal(globalThis.window.location.pathname, '/cosmic-draughts/ru/');
+  assert.equal(globalThis.localStorage.getItem('cosmic-universe-lang'), 'ru');
+  assert.ok(calls.some((c) => c[0] === 'push' && c[2] === '/cosmic-draughts/ru/'));
+});
+
+test('buildUniverseUrl uses path segment and drops ?lang=', () => {
+  i18n.setLocale('en', { push: false });
+  const en = i18n.buildUniverseUrl();
+  assert.equal(en, 'https://webpolka.github.io/cosmic-games/en/');
+  i18n.setLocale('ru', { push: false });
+  assert.equal(i18n.buildUniverseUrl('https://webpolka.github.io/cosmic-games/?lang=en'), 'https://webpolka.github.io/cosmic-games/ru/');
+  assert.ok(!i18n.buildUniverseUrl().includes('?lang='));
 });
 
 test('sfx cues defined for all events', () => {

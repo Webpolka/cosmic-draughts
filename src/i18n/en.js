@@ -202,6 +202,26 @@ export default {
   'install.instruction': 'Show installation instructions',
   'install.unavailable': 'Installation is unavailable in this browser. Use the browser menu → “Install app”.',
   'install.done': 'App installed. Play offline!',
+  'install.helpTitle': 'INSTALL APP',
+  'install.helpText':
+    'In Safari, tap the Share button, then choose "Add to Home Screen" and confirm. Open COSMIC DRAUGHTS from the new icon on your home screen.',
+  'install.helpBrowserTitle': 'INSTALL APP',
+  'install.helpBrowserText':
+    'Open the browser menu (⋮) and choose "Install app" or "Add to Home screen". On iPhone or iPad, open this page in Safari and choose "Add to Home Screen".',
+  'install.gotIt': 'GOT IT',
+  'install.opened': 'App installed.',
+  'install.dismissed': 'Installation cancelled.',
+
+  'pwa.update': 'A new version is available.',
+  'pwa.reload': 'RELOAD',
+  'pwa.offlineReady': 'COSMIC DRAUGHTS is ready to play offline.',
+
+  'seo.title': 'COSMIC DRAUGHTS — Russian Checkers Online, Free and Offline',
+  'seo.description':
+    'Play free cosmic Russian draughts against the computer in your browser: mandatory captures, flying kings, move history and statistics. Works offline after the first load.',
+  'seo.fallback.title': 'COSMIC DRAUGHTS — Russian Checkers',
+  'seo.fallback.text':
+    'Russian draughts against the computer with mandatory captures, flying kings and a full move history. Works offline. Enable JavaScript to play.',
 
   'fullscreen.unsupported': 'Fullscreen mode is not supported by this browser',
   'fullscreen.error': 'Could not toggle fullscreen mode',
