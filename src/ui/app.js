@@ -245,7 +245,7 @@ export class App {
    */
   syncStandaloneVisibility(rootEl = this.root) {
     const standalone = isStandalone();
-    rootEl.querySelectorAll('.menu-universe, [data-act="fullscreen"], [data-fullscreen]').forEach((el) => {
+    rootEl.querySelectorAll('.menu-universe, [data-act="fullscreen"], [data-fullscreen], [data-fullscreen-row], [data-install-row]').forEach((el) => {
       el.classList.toggle('is-hidden', standalone);
     });
   }

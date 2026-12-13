@@ -64,6 +64,7 @@ class GameScreen {
         <button class="icon-btn" type="button" data-act="menu" aria-label="${t('game.menu.aria')}" title="${t('game.menu.title')}">${icon('back')}</button>
         <div class="game-heading">
           <span class="game-name">COSMIC DRAUGHTS</span>
+          <span class="game-difficulty-mobile" data-difficulty-mobile>${t('game.sideMeta', { value: this.difficultyName })}</span>
           <span class="game-status" data-status>${t('game.status.yourMove')}</span>
         </div>
         <div class="header-actions">
@@ -129,6 +130,7 @@ class GameScreen {
     this.canvas = el.querySelector('[data-board]');
     this.hint = el.querySelector('[data-hint]');
     this.statusEl = el.querySelector('[data-status]');
+    this.difficultyMobileEl = el.querySelector('[data-difficulty-mobile]');
     this.computerCardSlot = el.querySelector('[data-card="computer"]');
     this.playerCardSlot = el.querySelector('[data-card="player"]');
     this.historyPanel = el.querySelector('[data-history-panel]');
@@ -266,6 +268,9 @@ class GameScreen {
     }
 
     this.statusEl.textContent = status;
+    if (this.difficultyMobileEl) {
+      this.difficultyMobileEl.textContent = t('game.sideMeta', { value: this.difficultyName });
+    }
     this.hint.textContent = hint;
     this.hint.dataset.tone = tone;
   }

@@ -86,13 +86,13 @@ export function mountSettings(app) {
 
       <section class="settings-group">
         <h2>${t('settings.device.title')}</h2>
-        <div class="setting-row">
+        <div class="setting-row" data-fullscreen-row>
           <div class="setting-text"><b>${t('settings.device.fullscreen')}</b><small data-fullscreen-state>${t('settings.device.fullscreen.note')}</small></div>
           <button class="btn btn-ghost btn-small" type="button" data-fullscreen>${icon('fullscreen')} ${t('settings.fullscreen.open')}</button>
         </div>
-        <div class="setting-row">
+        <div class="setting-row setting-row--stack" data-install-row>
           <div class="setting-text"><b>${t('settings.device.install')}</b><small>${t('settings.device.install.note')}</small></div>
-          <button class="btn btn-ghost btn-small" type="button" data-install-app>${icon('install')} ${t('install.available')}</button>
+          <button class="btn btn-ghost btn-small device-install-btn" type="button" data-install-app>${icon('install')} ${t('install.available')}</button>
         </div>
       </section>
 

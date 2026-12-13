@@ -94,9 +94,12 @@ export function mountMenu(app) {
           ${musicButtonHTML()}
           ${volumeControlHTML(app, { compact: true })}
         </div>
+        <button class="btn btn-ghost menu-install-btn" type="button" data-install-app>${icon('install')} ${t('menu.install')}</button>
         <p class="menu-foot">${t('menu.foot')}</p>
       </div>
     </div>`;
+
+  app.updateInstallButtons?.();
 
   const illustration = el.querySelector('.menu-illustration');
   illustration?.addEventListener('error', () => {

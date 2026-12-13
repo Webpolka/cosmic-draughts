@@ -759,7 +759,7 @@ a {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: clamp(12px, 2.2vh, 22px);
+    gap: clamp(16px, 2.6vh, 24px);
     min-height: 0;
     max-height: none;
     padding-top: 4px;
@@ -813,6 +813,14 @@ a {
     transform: translateY(0) scale(0.985);
   }
 
+  .menu-music {
+    width: auto;
+  }
+
+  .menu-music .volume-control {
+    display: none;
+  }
+
   .hs-kind-primary {
     min-width: 0;
     min-height: 56px;
@@ -827,12 +835,23 @@ a {
 
 @media (max-width: 540px) {
   .menu-screen {
+    padding-top: calc(22px + env(safe-area-inset-top));
     padding-left: 14px;
     padding-right: 14px;
   }
 
+  .menu-universe {
+    top: calc(8px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+  }
+
+  .menu-lang {
+    top: calc(8px + env(safe-area-inset-top));
+    right: calc(10px + env(safe-area-inset-right));
+  }
+
   .menu-art {
-    gap: 9px;
+    gap: 16px;
   }
 
   .menu-art-frame {
@@ -922,7 +941,7 @@ a {
     top: 42%;
     transform: translate(-50%, -50%);
     width: min(42%, 360px);
-    gap: 4px;
+    gap: 10px;
   }
 
   .menu-art-frame {
@@ -1001,13 +1020,19 @@ a {
 
   .menu-music {
     width: auto;
-    min-width: 280px;
+    min-width: 0;
     padding: 5px 10px;
   }
 
   .menu-foot {
     display: none;
   }
+}
+
+.menu-install-btn {
+  width: min(340px, 100%);
+  justify-content: center;
+  min-height: 44px;
 }
 
 .menu-music {
@@ -1840,6 +1865,10 @@ a {
   max-width: 100%;
 }
 
+.game-difficulty-mobile {
+  display: none;
+}
+
 .header-actions {
   display: flex;
   align-items: center;
@@ -2607,8 +2636,23 @@ a {
   }
 
   .game-name {
+    display: none;
+  }
+
+  .difficulty-chip {
+    display: none;
+  }
+
+  .game-difficulty-mobile {
+    display: block;
     font-size: 0.62rem;
-    letter-spacing: 0.16em;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    text-align: center;
   }
 
   .game-status {
@@ -2681,17 +2725,15 @@ a {
   }
 
   .game-name {
-    font-size: 0.56rem;
+    display: none;
+  }
+
+  .difficulty-chip {
+    display: none;
   }
 
   .game-status {
     font-size: 0.68rem;
-  }
-
-  .difficulty-chip {
-    font-size: 0.56rem;
-    padding: 3px 7px;
-    max-width: 74px;
   }
 
   .game-layout {
@@ -3071,12 +3113,36 @@ a {
     font-size: 0.58rem;
   }
 
+  .setting-row--stack {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .setting-row--stack .device-install-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
   .stats-actions .btn {
     width: 100%;
   }
 
   .sheet {
     padding-bottom: 40px;
+  }
+}
+
+@media (min-width: 640px) and (max-height: 560px) {
+  .setting-row--stack {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .setting-row--stack .device-install-btn {
+    width: 100%;
+    justify-content: center;
   }
 }
 
