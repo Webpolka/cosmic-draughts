@@ -17,7 +17,6 @@ export default {
   'common.no': 'Нет',
 
   // menu
-  'menu.eyebrow': 'автономная космическая игра',
   'menu.tagline': 'RUSSIAN CHECKERS',
   'menu.artAlt': 'Космическая композиция из шашек',
   'menu.newGame': 'Новая игра',

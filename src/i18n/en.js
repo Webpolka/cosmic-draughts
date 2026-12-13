@@ -15,7 +15,6 @@ export default {
   'common.yes': 'Yes',
   'common.no': 'No',
 
-  'menu.eyebrow': 'offline space game',
   'menu.tagline': 'RUSSIAN CHECKERS',
   'menu.artAlt': 'Cosmic composition of draughts pieces',
   'menu.newGame': 'New game',

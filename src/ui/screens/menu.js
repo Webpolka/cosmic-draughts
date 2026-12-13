@@ -78,7 +78,6 @@ export function mountMenu(app) {
             />
           </div>
           <div class="menu-heading">
-            <p class="eyebrow">${icon('spark')} ${t('menu.eyebrow')}</p>
             <h1 class="game-logo">COSMIC <span>DRAUGHTS</span></h1>
             <p class="game-tagline">${t('menu.tagline')}</p>
           </div>
