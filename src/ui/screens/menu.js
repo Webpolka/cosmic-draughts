@@ -2,7 +2,9 @@ import { icon } from '../icons.js';
 import { musicButtonHTML, volumeControlHTML } from '../components/musicControls.js';
 import { t, getLang } from '../../i18n/index.js';
 
-const ILLUSTRATION = 'assets/images/menu-checkers.jpg';
+// One and the same emblem everywhere: the PWA icon file is the app
+// logo on the home screen, in the install offer and here on the menu.
+const ILLUSTRATION = 'assets/icons/icon-512.png';
 
 export function mountMenu(app) {
   const el = document.createElement('div');
@@ -98,6 +100,7 @@ export function mountMenu(app) {
       </div>
     </div>`;
 
+  app.applyInstallVisibility?.(el);
   app.updateInstallButtons?.();
 
   const illustration = el.querySelector('.menu-illustration');

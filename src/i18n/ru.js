@@ -18,7 +18,7 @@ export default {
 
   // menu
   'menu.tagline': 'RUSSIAN CHECKERS',
-  'menu.artAlt': 'Космическая композиция из шашек',
+  'menu.artAlt': 'Эмблема Cosmic Draughts: круглая шашка с короной',
   'menu.newGame': 'Новая игра',
   'menu.continue': 'Продолжить',
   'menu.moves': 'ход(ов)',

@@ -254,8 +254,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Everything needed to boot the game offline — now including JPG,
-        // so the menu illustration (menu-checkers.jpg) is precached.
+        // Everything needed to boot the game offline — JPG included.
+        // The menu emblem is the PWA icon (icon-512.png), a manifest icon,
+        // so the plugin precaches it itself (globIgnores below keep it
+        // from being listed twice).
         // Offline locale pages: the localized copies above are precached
         // (en/index.html, ru/index.html), and Workbox's PrecacheRoute (with
         // directoryIndex) matches /en/ and /ru/ navigations BEFORE the

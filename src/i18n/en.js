@@ -16,7 +16,7 @@ export default {
   'common.no': 'No',
 
   'menu.tagline': 'RUSSIAN CHECKERS',
-  'menu.artAlt': 'Cosmic composition of draughts pieces',
+  'menu.artAlt': 'Cosmic Draughts emblem: round checker with a crown',
   'menu.newGame': 'New game',
   'menu.continue': 'Continue',
   'menu.moves': 'move(s)',

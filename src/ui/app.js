@@ -23,6 +23,7 @@ import { openModal } from './components/modal.js';
 import { t, getLang, setLocale, onLocaleChange, bindUniverseLink } from '../i18n/index.js';
 import {
   bindInstallPrompt,
+  canShowInstall,
   isStandalone,
   onInstallAvailability,
   requestInstall,
@@ -245,8 +246,29 @@ export class App {
    */
   syncStandaloneVisibility(rootEl = this.root) {
     const standalone = isStandalone();
-    rootEl.querySelectorAll('.menu-universe, [data-act="fullscreen"], [data-fullscreen], [data-fullscreen-row], [data-install-row]').forEach((el) => {
+    rootEl.querySelectorAll('.menu-universe, [data-act="fullscreen"], [data-fullscreen], [data-fullscreen-row], [data-install-row], [data-device-section]').forEach((el) => {
       el.classList.toggle('is-hidden', standalone);
+    });
+    this.syncInstallVisibilityWithin(rootEl);
+  }
+
+  /**
+   * Hide/show the install offers from the single install module
+   * (src/pwa/install.js): the menu button [data-install-app] and the
+   * whole settings device section [data-device-section] (including its
+   * title, description and paddings). Runs for the screen being navigated
+   * to — before it is appended — so an installed launch never flashes an
+   * install button, and again on every availability change.
+   */
+  syncInstallVisibilityWithin(rootEl) {
+    const show = canShowInstall();
+    rootEl.querySelectorAll?.('[data-install-app]').forEach((button) => {
+      button.hidden = !show;
+      button.classList.toggle('is-hidden', !show);
+    });
+    rootEl.querySelectorAll?.('[data-device-section]').forEach((section) => {
+      section.hidden = !show;
+      section.classList.toggle('is-hidden', !show);
     });
   }
 
@@ -332,15 +354,27 @@ export class App {
   }
 
   updateInstallButtons() {
-    // Visibility comes from the install module (visible until installed
-    // or standalone). Keep the title in step with the instructions text.
-    const visible = !isStandalone();
+    // Visibility comes from the install module alone (visible until
+    // installed or standalone) — see syncInstallVisibilityWithin. Keep
+    // the title in step with the instructions text.
+    this.syncInstallVisibilityWithin(document);
     document.querySelectorAll('[data-install-app]').forEach((button) => {
-      button.hidden = !visible;
-      button.classList.toggle('is-hidden', !visible);
       button.title = t('install.instruction');
     });
     this.syncStandaloneVisibility();
+  }
+
+  /**
+   * Apply install visibility to a screen that is not in the DOM yet
+   * (mountMenu/mountSettings call this before the screen is appended).
+   * `canShowInstall()` is the single source of truth; an installed
+   * launch therefore renders without any install button from the start.
+   */
+  applyInstallVisibility(rootEl) {
+    this.syncInstallVisibilityWithin(rootEl);
+    rootEl.querySelectorAll?.('[data-install-app]').forEach((button) => {
+      button.title = t('install.instruction');
+    });
   }
 
   /** Show platform install instructions in the existing modal system. */

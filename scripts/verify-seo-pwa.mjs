@@ -177,13 +177,14 @@ try {
     const [w] = icon.sizes.split('x').map(Number);
     check(`icon ${icon.src} (${icon.sizes} ${icon.purpose || 'any'}) reachable PNG of declared width`, got.status === 200 && size?.w === w, `${got.status} ${JSON.stringify(size)}`);
   }
-  for (const p of ['/assets/icons/favicon.ico', '/assets/icons/favicon-32x32.png', '/assets/icons/apple-touch-icon.png', '/assets/images/menu-checkers.jpg']) {
+  for (const p of ['/assets/icons/favicon.ico', '/assets/icons/favicon-32x32.png', '/assets/icons/apple-touch-icon.png', '/assets/icons/icon-512.png']) {
     const got = await fetchHead(p);
     check(`${p} reachable`, got.status === 200, `${got.status}`);
   }
   const sw = await fetchText('/sw.js');
   check('sw.js 200', sw.status === 200);
-  check('sw precaches root/en/ru HTML + manifest + menu jpg', sw.text.includes('url:"index.html"') && sw.text.includes('url:"en/index.html"') && sw.text.includes('url:"ru/index.html"') && sw.text.includes('url:"manifest.webmanifest"') && sw.text.includes('menu-checkers.jpg'));
+  check('sw precaches root/en/ru HTML + manifest + menu emblem', sw.text.includes('url:"index.html"') && sw.text.includes('url:"en/index.html"') && sw.text.includes('url:"ru/index.html"') && sw.text.includes('url:"manifest.webmanifest"') && sw.text.includes('icon-512.png'));
+  check('old menu jpg removed', !existsSync('dist/assets/images/menu-checkers.jpg'));
   check('sw has no stale site.webmanifest', !sw.text.includes('site.webmanifest'));
   check('sw is prompt-mode (no auto skipWaiting/clientsClaim)', !sw.text.includes('skipWaiting') || sw.text.includes('message') || sw.text.includes('SKIP_WAITING'));
   check('sw runtime-caches CDN music under /tracks/', sw.text.includes('cosmic-music') && sw.text.includes('/tracks/'));

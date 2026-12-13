@@ -84,7 +84,7 @@ export function mountSettings(app) {
         </label>
       </section>
 
-      <section class="settings-group">
+      <section class="settings-group" data-device-section>
         <h2>${t('settings.device.title')}</h2>
         <div class="setting-row" data-fullscreen-row>
           <div class="setting-text"><b>${t('settings.device.fullscreen')}</b><small data-fullscreen-state>${t('settings.device.fullscreen.note')}</small></div>
@@ -146,7 +146,8 @@ export function mountSettings(app) {
   document.addEventListener('fullscreenchange', refreshFullscreen);
   refreshFullscreen();
 
-  app.updateInstallButtons();
+  app.applyInstallVisibility?.(el);
+  app.updateInstallButtons?.();
   app.refreshMusicUI();
 
   return {

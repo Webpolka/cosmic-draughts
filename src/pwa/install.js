@@ -48,6 +48,21 @@ function canShow() {
   return !installed && !isStandalone();
 }
 
+/**
+ * Single source of truth for every install offer (menu button, settings
+ * block). True only while the app is NOT installed: false as soon as the
+ * app runs standalone (home-screen launch) or `appinstalled` fired.
+ * Every screen reads this instead of re-checking display-mode itself.
+ */
+export function canShowInstall() {
+  return canShow();
+}
+
+/** True when already installed (standalone launch or appinstalled). */
+export function isInstalledApp() {
+  return installed || isStandalone();
+}
+
 function emit() {
   for (const fn of listeners) {
     try {
@@ -81,6 +96,17 @@ export function bindInstallPrompt({ onAvailable } = {}) {
     deferredPrompt = null;
     notify(false);
   });
+  // Display-mode can flip without a reload (e.g. the app becomes the
+  // installed window, or a `fullscreen`/`standalone` switch). Re-read the
+  // live state through the same canShow() so all install offers update
+  // from this one module, never from per-screen checks.
+  for (const query of ['(display-mode: standalone)', '(display-mode: minimal-ui)']) {
+    const mq = window.matchMedia?.(query);
+    if (!mq) continue;
+    const onModeChange = () => emit();
+    if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onModeChange);
+    else if (typeof mq.addListener === 'function') mq.addListener(onModeChange);
+  }
   // Reflect the initial state (e.g. opened already-installed, or iOS Safari).
   notify(canShow());
 }
